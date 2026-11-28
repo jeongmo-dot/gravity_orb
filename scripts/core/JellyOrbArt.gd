@@ -68,10 +68,6 @@ const JELLY_BODY_ELLIPSE_STYLES: Array[Vector4] = [
 	Vector4(-32.0, 1.0, 1.0, 0.95),
 	Vector4(0.0, 1.0, 1.0, 0.90),
 ]
-const JELLY_BODY_SHADOW_OFFSET: float = 1.06
-const JELLY_BODY_SHADOW_RADII: Vector2 = Vector2(0.78, 0.11)
-const JELLY_BODY_SHADOW_FALLOFF: Vector2 = Vector2(0.64, 1.36)
-const JELLY_BODY_SHADOW_ALPHA: float = 0.25
 const TAP_SHEEN_COLOR: Color = Color(244.0 / 255.0, 236.0 / 255.0, 198.0 / 255.0)
 const TAP_SHEEN_PERIOD: float = 2.0
 const TAP_SHEEN_SWEEP_SECONDS: float = 0.40
@@ -117,7 +113,6 @@ float body_edge_alpha(vec3 normal, vec3 view) {
 static var _body_shader: Shader
 static var _face_shader: Shader
 static var _belly_shader: Shader
-static var _shadow_material: ShaderMaterial
 static var _sheen_material: ShaderMaterial
 static var _body_materials: Dictionary = {}
 static var _stone_body_materials: Dictionary = {}
@@ -143,7 +138,6 @@ static func color_for(color_index: int, level: int = 1) -> Color:
 
 static func prewarm(cfg: GameConfig) -> void:
 	face_mesh()
-	shadow_material()
 	sheen_material()
 	for color_index: int in range(PALETTE.size()):
 		for level_index: int in range(1, cfg.orb_max_level + 1):
@@ -161,7 +155,6 @@ static func clear_cache() -> void:
 	_body_shader = null
 	_face_shader = null
 	_belly_shader = null
-	_shadow_material = null
 	_sheen_material = null
 	_face_mesh = null
 	_last_animation_frame = -1
@@ -175,7 +168,6 @@ static func shared_material_count() -> int:
 		+ _stone_body_materials.size()
 		+ _face_materials.size()
 		+ _belly_materials.size()
-		+ (1 if _shadow_material != null else 0)
 		+ (1 if _sheen_material != null else 0)
 	)
 
@@ -463,36 +455,6 @@ static func _apply_animation_time() -> void:
 		(value as ShaderMaterial).set_shader_parameter("animation_time", _animation_time)
 	if _sheen_material != null:
 		_sheen_material.set_shader_parameter("animation_time", _animation_time)
-
-
-static func shadow_material() -> ShaderMaterial:
-	if _shadow_material != null:
-		return _shadow_material
-	var shader: Shader = Shader.new()
-	shader.resource_name = "jelly_shadow_shader"
-	shader.code = """
-shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never;
-
-uniform vec2 shadow_falloff;
-uniform float shadow_alpha;
-instance uniform vec4 shadow_color : source_color = vec4(0.0, 0.0, 0.0, 1.0);
-instance uniform float shadow_visual_alpha = 1.0;
-
-void fragment() {
-	float distance = length(UV * 2.0 - 1.0) * shadow_falloff.y;
-	ALBEDO = shadow_color.rgb;
-	ALPHA = shadow_alpha * (1.0 - smoothstep(shadow_falloff.x, shadow_falloff.y, distance))
-		* shadow_visual_alpha;
-}
-"""
-	_shadow_material = ShaderMaterial.new()
-	_shadow_material.resource_name = "jelly_shadow_material"
-	_shadow_material.render_priority = 9
-	_shadow_material.shader = shader
-	_shadow_material.set_shader_parameter("shadow_falloff", JELLY_BODY_SHADOW_FALLOFF)
-	_shadow_material.set_shader_parameter("shadow_alpha", JELLY_BODY_SHADOW_ALPHA)
-	return _shadow_material
 
 
 static func sheen_material() -> ShaderMaterial:

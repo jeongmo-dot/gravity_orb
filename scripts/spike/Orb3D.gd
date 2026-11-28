@@ -31,7 +31,6 @@ static var _shared_meshes: Dictionary = {}
 @onready var _collision_shape: CollisionShape3D = %CollisionShape3D
 @onready var _mesh: MeshInstance3D = %Mesh
 @onready var _sheen: MeshInstance3D = %Sheen
-@onready var _shadow: MeshInstance3D = %Shadow
 @onready var _belly: MeshInstance3D = %Belly
 @onready var _face: MeshInstance3D = %Face
 @onready var _symbol_mesh: MeshInstance3D = %Symbol
@@ -279,14 +278,11 @@ func setup(p_color: int, p_level: int, cfg: GameConfig) -> void:
 	)
 	_mesh.material_override = visual_material
 	_sheen.visible = false
-	_shadow.visible = _is_jelly_visual
 	if _is_jelly_visual:
 		_sheen.material_override = JellyOrbArt.sheen_material()
 		_sheen.set_instance_shader_parameter(
 			"tap_sheen_phase", float(color) * JellyOrbArt.TAP_SHEEN_PHASE_STEP
 		)
-		_shadow.mesh = JellyOrbArt.face_mesh()
-		_shadow.material_override = JellyOrbArt.shadow_material()
 	_belly.mesh = JellyOrbArt.face_mesh()
 	_belly.material_override = JellyOrbArt.belly_material_for(color, level)
 	_belly.visible = false
@@ -873,9 +869,6 @@ func _apply_visual_transparency() -> void:
 	if _is_jelly_visual:
 		_sheen.transparency = base_transparency
 		_update_tap_sheen()
-		var body_material: ShaderMaterial = _mesh.material_override as ShaderMaterial
-		_shadow.set_instance_shader_parameter("shadow_color", body_material.get_shader_parameter("deep_color"))
-		_shadow.set_instance_shader_parameter("shadow_visual_alpha", _visual_alpha)
 	_symbol_mesh.transparency = base_transparency
 
 
@@ -1133,16 +1126,6 @@ func _update_visual_transform() -> void:
 		* merge_scale
 	)
 	_mesh.position = render_world_position
-	if _shadow.visible:
-		var shadow_radius: Vector2 = _merge_visual_scale * radius_m
-		_shadow.position = render_world_position + Vector3(
-			0.0, -shadow_radius.y * JellyOrbArt.JELLY_BODY_SHADOW_OFFSET, 0.0
-		)
-		var extent: Vector2 = (
-			shadow_radius * JellyOrbArt.JELLY_BODY_SHADOW_RADII
-			* JellyOrbArt.JELLY_BODY_SHADOW_FALLOFF.y
-		)
-		_shadow.scale = Vector3(extent.x, extent.y, 1.0)
 	var body_front_offset: float = radius_m * _mesh.scale.z
 	_belly.position = _front_overlay_position(
 		render_world_position,
