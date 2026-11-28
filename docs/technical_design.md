@@ -7081,6 +7081,12 @@ G1 전략 봇 (시드 1~20, 600턴 상한, 턴 평균 / 총점 평균):
 - 공유 트리에 커밋 안 된 `project.godot` 변경이 있다 (사용자 편집기 저장 — 기본값 `scaling_3d/mode=0` 줄이 빠지고 `scaling_3d/scale=2.0` 순서만 바뀜, 값은 같다). 커밋에 넣지 말고 되돌리지도 않는다
 - 회신 맨 앞에: 핵심 테스트 실패나 해시 변경, 젤리 둘레에 남은 어두운 타원·띠·외곽선
 
+**#165 검수 (Claude, 2026-11-29 — PR [#166](https://github.com/jeongmo-dot/gravity_orb/pull/166) `109f058`, 재실행 없음)**
+- diff: `Orb3D.tscn` `Shadow` 노드, `Orb3D.gd`의 `_shadow`·`setup()` 보이기·재질·`_apply_visual_transparency()` 색·불투명도·`_update_visual_transform()` 자리·크기, `JellyOrbArt.gd`의 `JELLY_BODY_SHADOW_*` 4개·`_shadow_material`·`shadow_material()`·`prewarm()`·`clear_cache()`·`shared_material_count()` 몫이 지워졌다. `scripts`·`scenes`·`tests`에 남은 그림자 참조 없음 (`cast_shadow` 끔만 남음). 광택·몸·얼굴·그리는 순서 그대로
+- 테스트: 그림자 테스트를 "JELLY·보관 모드 젤리에 `Shadow` 노드 없음"으로 바꾸고 MSAA·메시 검사는 유지, `prewarm()` 재질 수 +2 → +1. `test_jelly_visuals.gd` 27/27, 해시 `70dde5ab…` 그대로 (Codex)
+- 캡처 (`-JellyLookOnly` 두 비율 38장): `237b` L5 확대 전 (`artifacts/inbox-165-before/`) | 후 — 젤리 밑 옅은 타원이 사라지고 판 체크 무늬가 그대로 보인다. 몸·광택·얼굴은 같다. `235`·`238` (여러 젤리·왼쪽 중력)에서 젤리 둘레에 어두운 타원·띠·외곽선 없음
+- 통과. 사용자 "병합" 대기. 병합할 때 기획서 0.16.42: 0.16.41의 "젤리 밑에 옅은 그림자" 문구를 지운다
+
 ### 12-ONE.3 다음 (JELLY 개선)
 - CLASSIC 전용 분기 정리 (행성 그림·연출·규칙 — JELLY가 안 쓰는 것)
 - 결정 대기에서 이어지는 것: 효과음 (합성·녹음), 시작 화면 그림 (지금 행성 — JELLY에 맞게?)

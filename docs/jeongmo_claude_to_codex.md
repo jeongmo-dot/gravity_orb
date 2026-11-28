@@ -43,7 +43,7 @@
 ## 대기 중
 
 ### [2026-11-28 #165] 젤리 밑 그림자 없애기
-- 상태: 대기
+- 상태: **검수 통과 — 사용자 "병합" 대기** — PR [#166](https://github.com/jeongmo-dot/gravity_orb/pull/166) `109f058` (2026-11-29). `Shadow` 노드·그림자 코드·재질·셰이더·상수 4개·캐시 몫이 모두 지워졌고 남은 참조 없음. 몸·광택·얼굴·그리는 순서 그대로. `test_jelly_visuals.gd` 27/27, 해시 그대로. `237b` 전 | 후: 젤리 밑 타원이 사라지고 판 체크 무늬가 보인다. `235`·`238` 둘레에 어두운 타원·띠 없음. 커밋 안 된 `project.godot` 변경은 커밋에 넣지 않았다
 - 근거: [technical_design.md](technical_design.md) **§12-ONE.49** "#165 젤리 밑 그림자 없애기". 사용자 2026-11-28 캡처 + "바닥이 없는데 바닥 그림자가 생기는 중". #164 요구 4의 그림자는 Claude 명세 잘못 (§12-ONE.4 "공 바깥의 그림자·외곽선·띠" 위반)
 - 앵커: `scenes/Orb3D.tscn` `Shadow`, `scripts/spike/Orb3D.gd` (`_shadow`·`setup()`·`_apply_visual_transparency()`·`_update_visual_transform()`), `scripts/core/JellyOrbArt.gd` (`JELLY_BODY_SHADOW_*`·`_shadow_material`·`shadow_material()`·`prewarm()`·`shared_material_count()`), `tests/test_jelly_visuals.gd`
 - 요구 요약 (§12-ONE.49 "#165 요구" 1~6):
@@ -55,9 +55,9 @@
   6. 빌드 없음
 - 건드리지 말 것: 규칙·값, 몸·광택·얼굴·배 속 그림·기호, 경계 설정 (`project.godot` 3D 2배·MSAA), HUD·소리, 고리 금지, 사용자 저장 파일, `project.godot` 버전·`build/windows/`, 공유 트리의 커밋 안 된 `project.godot` 변경 (사용자 편집기 저장 — 커밋에 넣지 않고 되돌리지도 않는다), `docs/` (회신 파일 제외)
 - Done-when:
-  - [ ] JELLY 젤리에 그림자 노드·재질·상수가 없다 (테스트)
-  - [ ] 몸·광택·얼굴 그림과 그리는 순서 그대로, 핵심 테스트 통과 (해시 그대로)
-  - [ ] 항목 캡처 두 비율 (크기 검사 통과): 젤리 밑이 판 색 그대로
+  - [x] JELLY 젤리에 그림자 노드·재질·상수가 없다 (테스트)
+  - [x] 몸·광택·얼굴 그림과 그리는 순서 그대로, 핵심 테스트 통과 (해시 그대로)
+  - [x] 항목 캡처 두 비율 (크기 검사 통과): 젤리 밑이 판 색 그대로
 - 브랜치: main에서 새 브랜치 → PR
 - **회신 맨 앞에**: 핵심 테스트 실패나 해시 변경, 젤리 둘레에 남은 어두운 타원·띠·외곽선
 
