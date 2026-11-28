@@ -38,6 +38,15 @@
 
 ## 미확인
 
+### [2026-11-29] 대상 #165 — 젤리 밑 그림자 제거
+- **먼저 볼 것:** 핵심 테스트 27/27, 시각 상태 해시 변경 없음. 확인한 L5 확대와 판 장면에서 젤리 밑 어두운 타원·띠는 보이지 않았다.
+- 상태: 완료 — `origin/main` `c3d9819` 기반 `codex/remove-jelly-shadow`.
+- `Orb3D.tscn`의 `Shadow`와 위치·색·투명도 코드, `JellyOrbArt`의 그림자 재질·셰이더·상수·캐시를 삭제했다. 광택 및 본체 렌더 순서는 그대로다. 사전 준비 재질 수는 하나 줄었다.
+- 자동 검증: Godot 일반 빌드 4.8.dev3, `test_jelly_visuals.gd` 27/27, 종료 0. JELLY 및 보관 모드에 `Shadow` 노드 없음, 4배 MSAA·메시 품질·광원 그림자 비활성 및 해시 `70dde5abef0b71328778a672d919fd1519e0027a00b23206070d7aa9c7fa0bf2` 확인. `git diff --check` 통과. 엔진은 `user://logs/godot.log` 파일 열기 실패 경고를 출력했다.
+- 실제 창 캡처: `tests/capture_screens.ps1 -JellyLookOnly`, 두 비율 총 38장, 크기 확인, 종료 0. 기존 `237b` 확대를 `artifacts/inbox-165-before/540x960.png`·`540x1170.png`에 보존했고 새 확대는 `artifacts/screens/<비율>/237b_jelly_tap_sheen_l5_center_zoom.png`이다. 기존 캡처의 정확한 커밋 출처는 별도로 검증하지 못했다.
+- 수동 확인: 이전·새 `237b`를 나란히 열고 젤리 아래 타원이 사라져 판 색이 보이는지 확인한다. `235`·`238`에서 여러 젤리와 왼쪽 중력 장면의 둘레를 확인한다.
+- 주말 명세에 따라 전체 회귀·전체 캡처·빌드는 미실행. 사용자의 `project.godot` 미커밋 변경을 보존했으며 커밋에 포함하지 않았다.
+
 ### [2026-11-28] 대상 #164 추가 요구 6 — JELLY 십자 반짝이 입자 제거
 - **먼저 볼 것:** 핵심 테스트 실패 0건, `JELLY_VISUAL_STATE_HASH` 변경 0건. JELLY 합체·흡수·L6 및 L10 폭발·MAX 정리에서 `feedback_particles` 활성 수와 `ModeStardust` 보이는 점 수는 모두 0이었다. 빛 구름·빛·화면 효과·펀치·소리 경로는 남겼다.
 - 상태: 완료 — `origin/main` `efd460f`를 현재 `codex/jelly-body-look` 브랜치에 병합한 뒤 §12-ONE.49 추가 요구 6을 반영했다. [PR #165](https://github.com/jeongmo-dot/gravity_orb/pull/165)

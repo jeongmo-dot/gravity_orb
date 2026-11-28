@@ -20,8 +20,8 @@ func test_tap_sheen_overlay_material_and_profile() -> void:
 	JellyOrbArt.prewarm(Config.data)
 	assert_eq(
 		JellyOrbArt.shared_material_count(),
-		JellyOrbArt.PALETTE.size() * Config.data.orb_max_level * 3 + 2,
-		"prewarm adds one shadow and one sheen material"
+		JellyOrbArt.PALETTE.size() * Config.data.orb_max_level * 3 + 1,
+		"prewarm adds one sheen material"
 	)
 	var board: Board3D = await _create_board()
 	var orb: Orb3D = board.spawn_orb(2, 5, Vector2.ZERO)
@@ -181,43 +181,21 @@ func test_jelly_preview_has_clear_corners_circle_exterior_and_perimeter() -> voi
 			assert_eq(nonzero, 0, "no outside or perimeter alpha (%d px, stone %s)" % [size, stone])
 
 
-func test_jelly_shadow_follows_radius_and_ghost_alpha_below_bodies() -> void:
+func test_jelly_orbs_have_no_shadow_nodes_and_keep_mesh_quality() -> void:
 	var original_mode: GameConfig.GameMode = Config.data.game_mode
 	Config.data.game_mode = GameConfig.GameMode.JELLY
 	var board: Board3D = await _create_board()
 	var orb: Orb3D = board.spawn_orb(0, 5, Vector2.ZERO)
 	var small: Orb3D = board.spawn_orb(1, 1, Vector2(260.0, 0.0))
-	var shadow: MeshInstance3D = orb._shadow
-	var material: ShaderMaterial = shadow.material_override as ShaderMaterial
-	assert_true(shadow.visible, "JELLY shadow is visible")
-	assert_eq(material, small._shadow.material_override, "shadow material is shared")
-	assert_true(material.render_priority < orb.visual_material_resource().render_priority, "shadow draws first")
-	assert_eq(material.get_shader_parameter("shadow_falloff"), Vector2(0.64, 1.36), "shadow falloff")
-	assert_eq(material.get_shader_parameter("shadow_alpha"), 0.25, "shadow alpha")
-	assert_eq(
-		shadow.get_instance_shader_parameter("shadow_color"),
-		orb.visual_material_resource().get_shader_parameter("deep_color"),
-		"shadow uses deep body color"
-	)
-	orb.set_gravity(Vector2i.LEFT, Config.data.gravity_strength)
-	orb._jelly_deform = Vector2(1.2, 1.1)
-	orb._update_visual_transform()
-	var radius: float = orb.get_current_radius() / Orb3D.PIXELS_PER_METER
-	assert_true(
-		(shadow.position - orb._mesh.position).is_equal_approx(Vector3(0.0, -1.06 * radius, 0.0)),
-		"shadow stays below the body on the screen"
-	)
-	assert_near(shadow.scale.x / 1.36, 0.78 * radius, 0.0001, "shadow horizontal radius")
-	assert_near(shadow.scale.y / 1.36, 0.11 * radius, 0.0001, "shadow vertical radius")
-	orb.enter_ghost_state(0.4)
-	assert_eq(shadow.get_instance_shader_parameter("shadow_visual_alpha"), 0.4, "ghost shadow fades")
+	assert_true(orb.get_node_or_null("Shadow") == null, "JELLY orb has no under-body shadow node")
+	assert_true(small.get_node_or_null("Shadow") == null, "small JELLY orb has no under-body shadow node")
 	assert_eq(ProjectSettings.get_setting("rendering/anti_aliasing/quality/msaa_3d"), Viewport.MSAA_4X, "4x MSAA")
 	for jelly: Orb3D in [small, orb]:
 		assert_eq(jelly.mesh_resource().radial_segments, 64, "JELLY sphere radial segments")
 		assert_eq(jelly.mesh_resource().rings, 32, "JELLY sphere rings")
 	Config.data.game_mode = GameConfig.GameMode.TURN
 	var legacy: Orb3D = board.spawn_orb(1, 1, Vector2(-260.0, 0.0))
-	assert_true(not legacy._shadow.visible, "legacy orb shadow is hidden")
+	assert_true(legacy.get_node_or_null("Shadow") == null, "legacy orb has no under-body shadow node")
 	assert_eq(legacy.mesh_resource().radial_segments, 14, "legacy mesh keeps its tessellation")
 	Config.data.game_mode = original_mode
 	await _cleanup(board)
