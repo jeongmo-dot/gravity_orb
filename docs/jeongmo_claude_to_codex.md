@@ -21,6 +21,7 @@
   - 그런 항목의 검증은 단위·장면 테스트, `tests/run_tests.ps1` 회귀 (평일), 그 항목 캡처까지다
   - 규칙 변경인지 애매하면 돌리지 말고 회신에 `상태: 질문`으로 묻는다
 - **고리 모양 연출·그림 금지** (사용자 2026-10-25 "고리를 그리는 거 다 지워", "다시 사용하지 마") — 도넛·원 테두리·타원 선 모양은 만들지 않는다. **명세에 없는 연출·기능은 넣지 않는다** ([technical_design.md](technical_design.md) §12-ONE.4)
+- **젤리를 따라다니는 그림자·외곽선·띠 금지** (사용자 2026-10-26 "저렇게 그림자가 생기거나 다른 외곽선이 생기는 것은 전혀 예뻐보이지 않아", 2026-11-28 "바닥이 없는데 바닥 그림자가 생기는 중") — 시안에 있어도 넣지 않는다 ([technical_design.md](technical_design.md) §12-ONE.4)
 
 ## 항목 양식
 
@@ -41,7 +42,24 @@
 
 ## 대기 중
 
-(없음)
+### [2026-11-28 #165] 젤리 밑 그림자 없애기
+- 상태: 대기
+- 근거: [technical_design.md](technical_design.md) **§12-ONE.49** "#165 젤리 밑 그림자 없애기". 사용자 2026-11-28 캡처 + "바닥이 없는데 바닥 그림자가 생기는 중". #164 요구 4의 그림자는 Claude 명세 잘못 (§12-ONE.4 "공 바깥의 그림자·외곽선·띠" 위반)
+- 앵커: `scenes/Orb3D.tscn` `Shadow`, `scripts/spike/Orb3D.gd` (`_shadow`·`setup()`·`_apply_visual_transparency()`·`_update_visual_transform()`), `scripts/core/JellyOrbArt.gd` (`JELLY_BODY_SHADOW_*`·`_shadow_material`·`shadow_material()`·`prewarm()`·`shared_material_count()`), `tests/test_jelly_visuals.gd`
+- 요구 요약 (§12-ONE.49 "#165 요구" 1~6):
+  1. 그림자 노드·코드·재질·상수를 지운다 (숨기기 아님)
+  2. 몸·광택·얼굴·그리는 순서·경계·미리보기·규칙 그대로
+  3. 젤리 둘레에 다른 어두운 타원·띠·외곽선이 있으면 회신만
+  4. 테스트 (주말 핵심): 그림자 테스트 → "`Shadow` 없음", `prewarm()` 재질 수 −1, 해시 그대로
+  5. 캡처 두 비율: `-JellyLookOnly` + L5 확대 `9c3cbca`와 나란히
+  6. 빌드 없음
+- 건드리지 말 것: 규칙·값, 몸·광택·얼굴·배 속 그림·기호, 경계 설정 (`project.godot` 3D 2배·MSAA), HUD·소리, 고리 금지, 사용자 저장 파일, `project.godot` 버전·`build/windows/`, 공유 트리의 커밋 안 된 `project.godot` 변경 (사용자 편집기 저장 — 커밋에 넣지 않고 되돌리지도 않는다), `docs/` (회신 파일 제외)
+- Done-when:
+  - [ ] JELLY 젤리에 그림자 노드·재질·상수가 없다 (테스트)
+  - [ ] 몸·광택·얼굴 그림과 그리는 순서 그대로, 핵심 테스트 통과 (해시 그대로)
+  - [ ] 항목 캡처 두 비율 (크기 검사 통과): 젤리 밑이 판 색 그대로
+- 브랜치: main에서 새 브랜치 → PR
+- **회신 맨 앞에**: 핵심 테스트 실패나 해시 변경, 젤리 둘레에 남은 어두운 타원·띠·외곽선
 
 ---
 
