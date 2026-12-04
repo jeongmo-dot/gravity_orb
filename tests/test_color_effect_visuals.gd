@@ -144,8 +144,8 @@ func test_jelly_keeps_color_feedback_without_ring_geometry() -> void:
 	var director: FeedbackDirector = fixture["director"] as FeedbackDirector
 	director.play_reaction_visuals(_merge_reaction(OrbTypes.OrbColor.GREEN))
 	var push: ColorEffectVisual = director.active_color_effects()[0]
-	assert_eq(push.stardust_count(), 12, "JELLY PUSH keeps directional stardust")
-	assert_eq(director.active_particle_count(), 1, "JELLY merge keeps merge stardust")
+	assert_eq(push.stardust_count(), 0, "JELLY PUSH hides cross stardust")
+	assert_eq(director.active_particle_count(), 0, "JELLY merge has no cross stardust")
 	director.clear_effects()
 	director.play_reaction_visuals(_merge_reaction(OrbTypes.OrbColor.BLUE))
 	var shake: ColorEffectVisual = director.active_color_effects()[0]

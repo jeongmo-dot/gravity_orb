@@ -50,6 +50,8 @@ function Get-PngDimensions {
 }
 
 $fullFrameFiles = @(
+    "242_jelly_preview_six.png",
+    "243_jelly_preview_widest.png",
     "01_jelly_start.png",
     "02_jelly_ranking.png",
     "03_jelly_result.png",

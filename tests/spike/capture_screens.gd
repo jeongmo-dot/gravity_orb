@@ -18,6 +18,8 @@ const JELLY_EFFECTS_ONLY_ARGUMENT: String = "--capture-jelly-effects"
 const PILE_JITTER_SEED: int = 11620261030
 const SPAWN_RAMP_CAPTURE_SEED: int = 11920261031
 const CAPTURE_FILES: Array[String] = [
+	"242_jelly_preview_six.png",
+	"243_jelly_preview_widest.png",
 	"01_jelly_start.png",
 	"02_jelly_ranking.png",
 	"03_jelly_result.png",
@@ -2735,6 +2737,20 @@ func _capture_preview_scale_scenes(board: Board3D, hud: Hud) -> void:
 	hud._on_preview_changed([next_one, then_l2_five])
 	await get_tree().process_frame
 	await _capture("70_jelly_preview_then_l2_5.png")
+	var six: Array = []
+	for index: int in range(6):
+		six.append({"color": index % 4, "level": 1})
+	hud._on_preview_changed([six, six])
+	await get_tree().process_frame
+	await _capture("242_jelly_preview_six.png")
+	var widest: Array = [{"color": 0, "level": Config.data.jelly_timed_level, "timed_turns": Config.data.jelly_timed_turns}]
+	for index: int in range(5):
+		widest.append({"color": index % 4, "level": 1})
+	var mixed: Array = six.slice(0, 5)
+	mixed[4] = {"color": 1, "level": 2}
+	hud._on_preview_changed([widest, mixed])
+	await get_tree().process_frame
+	await _capture("243_jelly_preview_widest.png")
 
 
 func _capture_jelly_merge_process_scenes(

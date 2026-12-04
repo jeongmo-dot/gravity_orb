@@ -57,7 +57,23 @@ func test_preview_orbs_match_board_scale_and_count_uses_actual_jelly_items() -> 
 	var hud: Hud = main.get_node("UI/Hud") as Hud
 	var board_rect: Rect2 = hud._projected_board_rect()
 	var expected_scale: float = board_rect.size.x / Config.data.board_size
-	for count: int in [1, 2, 5, 6]:
+	var widest: Array = [{"color": 0, "level": Config.data.jelly_timed_level, "timed_turns": Config.data.jelly_timed_turns}]
+	var radii: Array[float] = [Config.data.radius_for_level(Config.data.jelly_timed_level)]
+	for index: int in range(5):
+		widest.append({"color": index % 4, "level": 1})
+		radii.append(Config.data.radius_for_level(1))
+	hud._on_preview_changed([widest, widest])
+	var region: Control = hud._next_preview_region
+	var gap: float = Hud.preview_item_spacing(radii, expected_scale, region.size.x - 2.0 * Hud.PREVIEW_WELL_PADDING_X)
+	assert_true(gap >= 0.0, "widest batch does not overlap")
+	for index: int in range(6):
+		var visual: OrbVisual = hud._next_preview.get_child(index) as OrbVisual
+		var center: Vector2 = hud._next_preview.position + visual.position
+		var radius: float = radii[index] * expected_scale
+		assert_true(center.x - radius >= region.position.x + Hud.PREVIEW_WELL_PADDING_X - 0.01, "left padding")
+		assert_true(center.x + radius <= region.position.x + region.size.x - Hud.PREVIEW_WELL_PADDING_X + 0.01, "right padding")
+		assert_true(center.y - radius >= region.position.y and center.y + radius <= region.position.y + region.size.y, "vertical fit")
+	for count: int in [1, 2, 5, 6, 7]:
 		var next_batch: Array = []
 		for index: int in range(count):
 			next_batch.append({"color": index % 4, "level": 2})
@@ -98,6 +114,24 @@ func test_preview_orbs_match_board_scale_and_count_uses_actual_jelly_items() -> 
 	await tree.process_frame
 	InputRouter.set_locked(false)
 	Config.data.game_mode = GameConfig.GameMode.TURN
+
+
+func test_preview_wells_fit_shelf_at_both_ratios() -> void:
+	for viewport: Vector2 in [Vector2(1080, 1920), Vector2(1080, 2340)]:
+		var layout: Dictionary = Hud.hud_layout(viewport, Rect2(Vector2.ZERO, viewport))
+		var shelf: Rect2 = layout["preview_shelf"] as Rect2
+		var next: Rect2 = layout["next"] as Rect2
+		var then: Rect2 = layout["then"] as Rect2
+		assert_eq(next.size, Vector2(470, 200), "NEXT size")
+		assert_eq(then.size, next.size, "THEN size")
+		assert_near(then.position.x - next.end.x, 20.0, 0.001, "well gap")
+		assert_true(shelf.encloses(next) and shelf.encloses(then), "wells fit shelf")
+		for prefix: String in ["next", "then"]:
+			var well: Rect2 = layout[prefix] as Rect2
+			var label: Rect2 = layout[prefix + "_label"] as Rect2
+			var count: Rect2 = layout[prefix + "_count"] as Rect2
+			assert_near(label.get_center().x, well.get_center().x, 0.001, "tag centered")
+			assert_true(shelf.encloses(label) and shelf.encloses(count), "tag and count fit")
 
 
 func test_preview_spacing_reduces_then_overlaps_without_changing_size() -> void:
@@ -167,13 +201,13 @@ func test_warm_hud_theme_is_scoped_to_gameplay_and_result_controls() -> void:
 	)
 	assert_eq(
 		(hud.get_node("NextPreviewWell") as Panel).size,
-		Vector2(200.0, 200.0),
-		"NEXT well is 200 square"
+		Vector2(((hud.get_node("PreviewShelf") as PanelContainer).size.x - 60.0) * 0.5, 200.0),
+		"NEXT well follows responsive layout"
 	)
 	assert_eq(
 		(hud.get_node("ThenPreviewWell") as Panel).size,
-		Vector2(152.0, 152.0),
-		"THEN well is 152 square"
+		(hud.get_node("NextPreviewWell") as Panel).size,
+		"THEN well matches NEXT"
 	)
 	var result: GameOverPanel = hud.get_node("GameOverPanel") as GameOverPanel
 	assert_eq(result.theme_type_variation, &"WarmResultPanel", "result uses warm card")

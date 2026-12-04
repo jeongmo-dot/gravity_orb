@@ -1,7 +1,8 @@
 class_name Hud
 extends Control
 
-const MAX_PREVIEW_COUNT: int = 5
+const MAX_PREVIEW_COUNT: int = 6
+const PREVIEW_WELL_PADDING_X: float = 12.0
 const PREVIEW_GAP: float = 16.0
 const DANGER_REFRESH_INTERVAL: float = 0.25
 const SCORE_ROLL_DURATION: float = 0.30
@@ -327,14 +328,11 @@ static func hud_layout(viewport_size: Vector2, safe_area: Rect2 = Rect2()) -> Di
 		maxf(safe.size.x - 80.0, 1.0),
 		PREVIEW_SHELF_HEIGHT
 	)
-	var next_rect: Rect2 = Rect2(
-		Vector2(shelf.position.x + shelf.size.x * 0.30 - 100.0, shelf_top + 110.0),
-		Vector2(200.0, 200.0)
-	)
-	var then_rect: Rect2 = Rect2(
-		Vector2(shelf.position.x + shelf.size.x * 0.78 - 76.0, shelf_top + 134.0),
-		Vector2(152.0, 152.0)
-	)
+	var well_w: float = (shelf.size.x - 60.0) * 0.5
+	var next_rect: Rect2 = Rect2(shelf.position.x + 20.0, shelf_top + 110.0, well_w, 200.0)
+	var then_rect: Rect2 = Rect2(shelf.position.x + 40.0 + well_w, shelf_top + 110.0, well_w, 200.0)
+	var next_tag: Rect2 = Rect2(next_rect.get_center().x - 80.0, shelf_top + 62.0, 160.0, 48.0)
+	var then_tag: Rect2 = Rect2(then_rect.get_center().x - 70.0, shelf_top + 68.0, 140.0, 42.0)
 	var score_panel: Rect2 = Rect2(center_x - 240.0, top, 480.0, 150.0)
 	var sound_rect: Rect2 = Rect2(safe.position.x + HUD_MARGIN, top + 8.0, 120.0, 120.0)
 	var turn_left: float = sound_rect.end.x + 12.0
@@ -358,17 +356,17 @@ static func hud_layout(viewport_size: Vector2, safe_area: Rect2 = Rect2()) -> Di
 		"combo": Rect2(center_x - 220.0, top + 226.0, 440.0, 46.0),
 		"max_combo": Rect2(safe.end.x - HUD_MARGIN - 236.0, top + 162.0, 236.0, 46.0),
 		"preview_shelf": shelf,
-		"next_label": Rect2(next_rect.position.x + 20.0, shelf_top + 62.0, 160.0, 48.0),
+		"next_label": next_tag,
 		"next": next_rect,
 		"next_count": Rect2(
-			next_rect.end.x - 50.0,
-			shelf_top + 68.0,
+			next_tag.end.x + 8.0,
+			shelf_top + 66.0,
 			80.0,
 			40.0
 		),
-		"then_label": Rect2(then_rect.position.x + 6.0, shelf_top + 86.0, 140.0, 42.0),
+		"then_label": then_tag,
 		"then": then_rect,
-		"then_count": Rect2(then_rect.end.x - 50.0, shelf_top + 88.0, 80.0, 40.0),
+		"then_count": Rect2(then_tag.end.x + 8.0, shelf_top + 69.0, 80.0, 40.0),
 	}
 
 
@@ -715,7 +713,7 @@ func _render_preview(preview_root: Node2D, batch: Array) -> void:
 	var centers: PackedFloat32Array = preview_item_centers(
 		radii,
 		preview_scale,
-		region.size.x
+		region.size.x - 2.0 * PREVIEW_WELL_PADDING_X
 	)
 	for index: int in range(preview_count):
 		var candidate: Dictionary = batch[index] as Dictionary
