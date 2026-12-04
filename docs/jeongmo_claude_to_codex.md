@@ -43,7 +43,7 @@
 ## 대기 중
 
 ### [2026-12-04 #166] NEXT·THEN 칸 넓히기 — 두 칸 470, 6개까지 (C안)
-- 상태: 대기
+- 상태: 진행중 — 검수 통과, 사용자 "병합" 대기 (PR [#167](https://github.com/jeongmo-dot/gravity_orb/pull/167) `cf0af43`). 전체 회귀 미완료 (장기 묶음은 사용자 요청으로 중단). 검수 내용은 §12-ONE.50 "#166 검수"
 - 근거: [technical_design.md](technical_design.md) **§12-ONE.50**. 사용자 2026-11-29 "여기 공의 위치가 더 넓게 나와야 할 것 같아. 6개 위치. 공이 커지는 것을 고려해서" → 시안 → 2026-12-04 "C로 해줘". 원인은 #157 명세의 칸 크기 (200·152)
 - 앵커: `scripts/ui/Hud.gd` (`hud_layout()`·`MAX_PREVIEW_COUNT`·`_render_preview()`), `scenes/UI.tscn` (칸·꼬리표·개수 글 기본 offset), `tests/test_screen_layout.gd`, `tests/spike/capture_screens.gd` (`_capture_preview_scale_scenes()`)
 - 요구 요약 (§12-ONE.50 "#166 요구" 1~8):
