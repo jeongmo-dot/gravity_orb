@@ -405,10 +405,10 @@ vertical_alignment = 1
 [node name="NextLabel" type="Label" parent="Hud"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 80.0
-offset_top = 1572.0
-offset_right = 610.0
-offset_bottom = 1622.0
+offset_left = 215.0
+offset_top = 1602.0
+offset_right = 375.0
+offset_bottom = 1650.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 34
 theme_type_variation = &"WarmTagNext"
@@ -419,9 +419,9 @@ vertical_alignment = 1
 [node name="NextPreviewWell" type="Panel" parent="Hud"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 240.0
+offset_left = 60.0
 offset_top = 1650.0
-offset_right = 440.0
+offset_right = 530.0
 offset_bottom = 1850.0
 mouse_filter = 2
 theme_type_variation = &"WarmWell"
@@ -429,24 +429,24 @@ theme_type_variation = &"WarmWell"
 [node name="NextPreviewRegion" type="Control" parent="Hud"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 70.0
-offset_top = 1600.0
-offset_right = 620.0
-offset_bottom = 1840.0
+offset_left = 60.0
+offset_top = 1650.0
+offset_right = 530.0
+offset_bottom = 1850.0
 mouse_filter = 2
 
 [node name="NextPreview" type="Node2D" parent="Hud"]
 unique_name_in_owner = true
-position = Vector2(345, 1750)
+position = Vector2(295, 1758)
 
 [node name="NextCountLabel" type="Label" parent="Hud"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 530.0
-offset_top = 1770.0
-offset_right = 610.0
-offset_bottom = 1820.0
+offset_left = 383.0
+offset_top = 1606.0
+offset_right = 463.0
+offset_bottom = 1646.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 30
 theme_type_variation = &"WarmLabel"
@@ -456,10 +456,10 @@ horizontal_alignment = 1
 [node name="ThenLabel" type="Label" parent="Hud"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 660.0
-offset_top = 1590.0
-offset_right = 1000.0
-offset_bottom = 1632.0
+offset_left = 715.0
+offset_top = 1608.0
+offset_right = 855.0
+offset_bottom = 1650.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 30
 theme_type_variation = &"WarmTagThen"
@@ -470,35 +470,35 @@ vertical_alignment = 1
 [node name="ThenPreviewWell" type="Panel" parent="Hud"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 744.0
-offset_top = 1674.0
-offset_right = 896.0
-offset_bottom = 1826.0
+offset_left = 550.0
+offset_top = 1650.0
+offset_right = 1020.0
+offset_bottom = 1850.0
 mouse_filter = 2
 theme_type_variation = &"WarmWell"
 
 [node name="ThenPreviewRegion" type="Control" parent="Hud"]
 unique_name_in_owner = true
 layout_mode = 0
-offset_left = 650.0
-offset_top = 1620.0
-offset_right = 1010.0
-offset_bottom = 1820.0
+offset_left = 550.0
+offset_top = 1650.0
+offset_right = 1020.0
+offset_bottom = 1850.0
 mouse_filter = 2
 
 [node name="ThenPreview" type="Node2D" parent="Hud"]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.5)
-position = Vector2(830, 1745)
+position = Vector2(785, 1758)
 
 [node name="ThenCountLabel" type="Label" parent="Hud"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 0
-offset_left = 920.0
-offset_top = 1770.0
-offset_right = 1000.0
-offset_bottom = 1812.0
+offset_left = 863.0
+offset_top = 1609.0
+offset_right = 943.0
+offset_bottom = 1649.0
 mouse_filter = 2
 theme_override_font_sizes/font_size = 24
 theme_type_variation = &"WarmLabel"
