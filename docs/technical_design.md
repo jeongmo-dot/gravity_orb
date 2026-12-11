@@ -7242,6 +7242,13 @@ G1 전략 봇 (시드 1~20, 600턴 상한, 턴 평균 / 총점 평균):
   - 0.08초 전·후 캡처는 빼도 된다 (Claude). 테스트가 0.04~0.12초 동안 틀 위치와 카메라 오프셋 0을 직접 본다
 - 판정: 코드는 통과. 전체 회귀·해시가 끝나면 병합할 수 있다
 
+**#167 남은 확인 (Claude, 2026-12-11 — PR [#168](https://github.com/jeongmo-dot/gravity_orb/pull/168) `c9ea742`, 재실행 없음)**
+- `cda1594` 뒤 커밋은 main 병합 (`302e659`)과 Codex 회신뿐이다. 코드·테스트는 검수한 그대로다
+- 전체 회귀 (Codex 로그 `artifacts/inbox-167-regression.log`를 Claude가 확인): 일반 394/394·장기 4/4·성능 5/5, 래퍼 종료 0. `JELLY_VISUAL_STATE_HASH` `70dde5ab…` 그대로
+- 기본 전체 캡처 (`artifacts/inbox-167-full-capture.log`): `SCREEN_CAPTURE_SUITE exit=0 ratios=2 files=446`
+- 0.08초 전·후 캡처는 검수에서 뺀 대로 하지 않았다
+- 판정: 통과. 사용자 "병합" 대기 (PR은 초안이라 병합 때 준비 상태로 바꾼다)
+
 ### 12-ONE.3 다음 (JELLY 개선)
 - CLASSIC 전용 분기 정리 (행성 그림·연출·규칙 — JELLY가 안 쓰는 것)
 - 결정 대기에서 이어지는 것: 효과음 (합성·녹음), 시작 화면 그림 (지금 행성 — JELLY에 맞게?)
