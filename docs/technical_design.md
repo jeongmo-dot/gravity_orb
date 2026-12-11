@@ -7186,36 +7186,44 @@ G1 전략 봇 (시드 1~20, 600턴 상한, 턴 평균 / 총점 평균):
 - PR [#167](https://github.com/jeongmo-dot/gravity_orb/pull/167) squash 병합 `576104a`. 로컬 브랜치 삭제, 원격 브랜치는 남김
 - 기획서 0.16.43 (원본·`docs/reference/` 사본): 변경 기록, 미리보기 항목에 "NEXT·THEN 칸이 같은 크기, 한 턴 최대 6개를 모두 보여 준다"
 
-### 12-ONE.51 파랑 합체 — 판은 그대로, 젤리만 흔들기 (#167)
-사용자 (2026-12-11): "지금 공 합쳐질 때마다 쉐이크 들어가는 공 색깔이 있어?" → Claude: 파랑 → **"공이 흔들려야 하는데 화면이 흔들려서, 불쾌감만 주고 있어."**
+### 12-ONE.51 화면 흔들림 없애기 — 젤리만 흔들린다 (#167)
+사용자 (2026-12-11): "지금 공 합쳐질 때마다 쉐이크 들어가는 공 색깔이 있어?" → Claude: 파랑 → **"공이 흔들려야 하는데 화면이 흔들려서, 불쾌감만 주고 있어."** → Claude: 화면이 흔들리는 곳이 두 군데 더 있다 (파랑 터치 소폭발의 판 흔들림, 대폭발·터치 소폭발·잭팟의 카메라 흔들림) → **"둘 다 없애"**
 
-- 지금 (§7.6, #74 재배치): `shock_color_modes` [PUSH, SHAKE, PUSH, LIFT, PULL, PUSH]이라 JELLY 네 색 중 파랑만 SHAKE다. 파랑 합체와 파랑 잭팟 (MAX_CLEAR)마다 두 가지가 같이 난다:
-  1. 젤리: `Board3D.apply_shockwave()`가 판 위 젤리 (유령·입구 대기 제외)마다 무작위 방향 속도를 준다. 크기는 `green_shake_speed` 150 × (1 + 0.2 × (레벨 − 1)), 상한 600 (잭팟은 둘 다 × 3)
-  2. 판: `FeedbackDirector._play_color_effect_visual()`이 `_color_frame_shakes`를 더해 `Board3D/VisualTilt` (판·틀)를 0.25초 동안 최대 6px 흔든다 (`COLOR_SHAKE_DURATION`·`COLOR_SHAKE_DISTANCE_PX`). 레벨과 상관없이 L2 합체에서도 매번 난다
-- 사용자가 싫다고 한 것은 2번이다. 1번 (젤리가 흔들리는 것)이 원래 뜻이다
+- 지금 JELLY에서 화면이나 판이 흔들리는 곳은 세 군데다:
+
+  | 언제 | 무엇이 | 코드 | 세기 |
+  |---|---|---|---|
+  | 파랑 합체·파랑 잭팟 (SHAKE 색 효과, #74 재배치) | 판·틀 (`Board3D/VisualTilt` 위치) | `FeedbackDirector._play_color_effect_visual()`의 `_color_frame_shakes` | 최대 6px, 0.25초 (`COLOR_SHAKE_*`). 레벨과 상관없이 매번 |
+  | 파랑 터치 소폭발 (지진 `QUAKE`) | 판·틀 | `play_reaction_visuals()`의 `_color_frame_shakes` | 같음 |
+  | 대폭발·터치 소폭발·잭팟·FINAL MOVE 터짐 | 카메라 (`h_offset`·`v_offset` — 3D 화면 전체) | `_play_blast_feedback()` 끝의 `_start_reaction_shake()` → `_update_shake()` | `fx_shake_px` 16 × 레벨 배율 × 세기, `fx_shake_time` 0.4초 × 세기 (터치 소폭발은 세기 0.5) |
+
+- 젤리가 흔들리는 것은 따로 있다 (물리): 파랑 합체는 `Board3D.apply_shockwave()`가 판 위 젤리 (유령·입구 대기 제외)마다 무작위 방향 속도 `green_shake_speed` 150 × (1 + 0.2 × (레벨 − 1)) (상한 600, 잭팟은 둘 다 × 3)를 주고, 지진 터치 소폭발도 젤리를 무작위 방향으로 민다 (`Board3D` 지진 경로). 사용자가 원하는 흔들림은 이쪽이다
 
 **#167 요구** (2026-12-11 금요일 — 평일, 풀테스트에 가깝게):
-1. JELLY에서 합체·잭팟 (MERGE·MAX_CLEAR)의 SHAKE 색 효과가 `_color_frame_shakes`를 더하지 않는다. 판·틀이 움직이지 않는다
-   - 보관 모드 (JELLY가 아닌 모드)는 그대로 둔다. 모드로 갈라 막는다. 설정 값 (`color_effects_enabled`·`fx_color_effect_visuals_enabled`)으로 끄지 않는다 — 젤리 흔들기까지 꺼진다
+1. JELLY에서 위 표의 세 흔들림을 모두 없앤다. 판·틀 위치와 카메라 `h_offset`·`v_offset`이 늘 0이다
+   - 보관 모드 (JELLY가 아닌 모드)는 그대로 둔다. 모드로 갈라 막는다
+   - 설정 값 (`fx_enabled`·`color_effects_enabled`·`fx_color_effect_visuals_enabled`·`fx_shake_px`·`fx_shake_time`)으로 끄지 않는다. 다른 연출이나 보관 모드까지 바뀐다
 2. 그대로:
-   - 1번 젤리 흔들기 (물리 — 방향·세기·상한·잭팟 배율), `shock_color_modes`와 `default_config.tres` 값
-   - 다른 색 효과, 합체 젤리 펀치 (`play_visual_punch`), 소리
-   - 중력을 바꿀 때 판 기울기 (`VisualTilt` 회전)
-3. 이번에 건드리지 않는 화면 흔들림 (사용자에게 따로 묻는다):
-   - 파랑 터치 소폭발 (지진 `QUAKE`)의 판 흔들림 — `play_reaction_visuals()`의 `_color_frame_shakes`
-   - 대폭발·터치 소폭발·잭팟의 카메라 흔들림 — `_start_reaction_shake()`
+   - 젤리 흔들기: 파랑 합체 SHAKE 물리 (방향·세기·상한·잭팟 배율), 지진 터치 소폭발의 젤리 밀기
+   - `default_config.tres` 값, 다른 색 효과·터치 효과
+   - 히트스톱, 번쩍임 (L9 이상), 빛 구름·빛, 젤리 펀치, 소리, 진동 (햅틱)
+   - 중력을 바꿀 때 판 기울기 (`VisualTilt` 회전 — 흔들림이 아니라 기울기다)
+3. 위 표 밖에서 JELLY의 판·틀·카메라·화면을 흔드는 코드를 찾으면 지우지 말고 이름·장면을 회신한다
 4. 테스트 (평일):
    - `test_color_effect_visuals.gd` `test_jelly_keeps_color_feedback_without_ring_geometry()`: JELLY 파랑 합체에서 `active_color_frame_shake_count()` 0, `_process()` 뒤에도 `VisualTilt` 위치 (0, 0)
-   - 새 검사: JELLY 파랑 잭팟 (MAX_CLEAR)도 판 흔들림 0. JELLY 파랑 합체에서 판 위 젤리는 여전히 속도 변화를 받는다 (`apply_shockwave()` 결과나 속도로)
-   - 보관 모드 검사 (`test_shake_moves_board_visual_frame_not_camera_and_restores()`, `test_gravity_switch_feedback.gd` `test_tilt_rotation_and_blue_frame_shake_position_coexist_and_restore()`)는 그대로 통과
+   - 새 검사 (JELLY):
+     - 파랑 잭팟 (MAX_CLEAR)과 지진 터치 소폭발도 판 흔들림 0
+     - 대폭발 (L10 + L10)·터치 소폭발·잭팟 뒤 `_process()`를 몇 번 돌려도 카메라 `h_offset`·`v_offset` 0
+     - 파랑 합체에서 판 위 젤리는 여전히 속도 변화를 받는다 (`apply_shockwave()` 결과나 속도로)
+   - 보관 모드 검사 (`test_shake_moves_board_visual_frame_not_camera_and_restores()`, `test_gravity_switch_feedback.gd` `test_tilt_rotation_and_blue_frame_shake_position_coexist_and_restore()`, 카메라 흔들림 검사)는 그대로 통과
    - 전체 회귀 `tests/run_tests.ps1`. 해시는 그대로여야 한다 (물리는 바뀌지 않는다). 바뀌면 이유와 새 값을 회신
 5. 캡처 (두 비율):
-   - 파랑 합체 0.08초 뒤 한 장을 지금 (`ae16756`)과 나란히. 판 틀 왼쪽 위 모서리 좌표 (창 픽셀)를 전·후로 적는다. 기존 파랑 합체 장면이 있으면 그것을 쓰고, 없으면 새로 만든다 (번호는 Codex가 빈 번호로)
+   - 파랑 합체 0.08초 뒤, 대폭발 0.08초 뒤 각 한 장을 지금 (`ae16756`)과 나란히. 판 틀 왼쪽 위 모서리 좌표 (창 픽셀)를 전·후로 적는다. 기존 장면이 있으면 그것을 쓰고, 없으면 새로 만든다 (번호는 Codex가 빈 번호로)
    - 기본 전체 캡처 (평일) + 크기 검사
 6. 빌드 없음, 여러 판 봇 플레이 없음 (연출 항목)
 
-- 기획서: 병합 때 3.5 「색별 반응 효과」 표를 지금 배정으로 고친다. 표는 아직 0.9.2 기준 (파랑 흡인·초록 진동)이고, 실제는 #74부터 파랑 흔들기·보라 끌기다. JELLY 네 색은 분홍 밀기·파랑 흔들기·초록 밀기·노랑 띄우기
-- 회신 맨 앞에: 핵심 테스트 실패나 해시 변경, JELLY에서 판·틀·카메라가 아직 움직이는 다른 합체 경로
+- 기획서: 병합 때 (1) 3.5 「색별 반응 효과」 표를 지금 배정으로 고친다. 표는 아직 0.9.2 기준 (파랑 흡인·초록 진동)이고, 실제는 #74부터 파랑 흔들기·보라 끌기다. JELLY 네 색은 분홍 밀기·파랑 흔들기·초록 밀기·노랑 띄우기. (2) JELLY 연출 설명에서 화면 흔들림을 지운다 (0.16.41 "빛 구름·번쩍임·흔들림…" 등)
+- 회신 맨 앞에: 핵심 테스트 실패나 해시 변경, 표 밖에서 찾은 흔들림 코드, 흔들림을 뺀 뒤 대폭발이 밋밋해 보이는 장면
 
 ### 12-ONE.3 다음 (JELLY 개선)
 - CLASSIC 전용 분기 정리 (행성 그림·연출·규칙 — JELLY가 안 쓰는 것)
