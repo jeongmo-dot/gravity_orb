@@ -7225,6 +7225,23 @@ G1 전략 봇 (시드 1~20, 600턴 상한, 턴 평균 / 총점 평균):
 - 기획서: 병합 때 (1) 3.5 「색별 반응 효과」 표를 지금 배정으로 고친다. 표는 아직 0.9.2 기준 (파랑 흡인·초록 진동)이고, 실제는 #74부터 파랑 흔들기·보라 끌기다. JELLY 네 색은 분홍 밀기·파랑 흔들기·초록 밀기·노랑 띄우기. (2) JELLY 연출 설명에서 화면 흔들림을 지운다 (0.16.41 "빛 구름·번쩍임·흔들림…" 등)
 - 회신 맨 앞에: 핵심 테스트 실패나 해시 변경, 표 밖에서 찾은 흔들림 코드, 흔들림을 뺀 뒤 대폭발이 밋밋해 보이는 장면
 
+**#167 검수 (Claude, 2026-12-11 — PR [#168](https://github.com/jeongmo-dot/gravity_orb/pull/168) `cda1594` 초안, 재실행 없음)**
+- diff (`FeedbackDirector.gd` 세 줄):
+  - `play_reaction_visuals()`: 지진 터치 소폭발의 `_color_frame_shakes`가 JELLY가 아닐 때만 생긴다
+  - `_play_color_effect_visual()`: SHAKE 판 흔들림이 JELLY가 아닐 때만 생긴다
+  - `_start_reaction_shake()`: JELLY면 바로 돌아간다. 대폭발·터치 소폭발·잭팟·FINAL MOVE의 카메라 흔들림이 모두 이 함수 하나를 거친다
+  - 모드로만 갈랐고 설정 값·젤리 물리 (`Board3D.apply_shockwave()`)·히트스톱·번쩍임·빛·소리·판 기울기는 손대지 않았다. 보관 모드 경로는 그대로다
+- 테스트 (Codex, 종료 코드는 못 받음): `test_color_effect_visuals.gd` 9/9, `test_feedback.gd` 14/14, `test_gravity_switch_feedback.gd` 7/7, `test_shockwave.gd` 13/13
+  - JELLY 파랑 합체: 판 흔들림 0, 0.08초 뒤 `VisualTilt` 위치 0
+  - JELLY 대폭발·터치 소폭발 (지진)·잭팟: 0.04초씩 세 번 돌리는 동안 판 흔들림 0·틀 위치 0·카메라 `h_offset`·`v_offset` 0
+  - 보관 모드 판 흔들림·기울기 검사는 그대로 통과
+  - 명세의 "JELLY 파랑 합체 뒤 젤리 속도 변화" 검사는 없다. 물리 코드 (`apply_shockwave()`)는 바뀌지 않았고 `test_shockwave.gd`가 SHAKE 물리를 본다 — 받아들인다
+- 표 밖 흔들림 (Codex 회신): `scripts/core/Board.gd` (2D)의 `apply_blast()` → `_update_blast_effect()`가 틀 위치를 흔든다. 게임은 `Main3D.tscn` → `Board3D`라 JELLY에서 쓰이지 않는다 (Claude 확인: `run/main_scene`, `Board3D`에 틀 위치를 바꾸는 코드 없음). 그대로 둔다
+- 캡처: `-JellyEffectsOnly` 두 비율 10장 (`13`~`17`) 크기 검사 종료 0. Claude가 `13`·`15`·`16`을 봤다. 판·틀·HUD 자리는 그대로다. 정지 화면이라 흔들림 차이는 보이지 않는다. `15` 대폭발은 #164에서 입자를 뺀 뒤라 옅은 빛 구름만 보인다 (Codex: "다소 담백")
+- **남은 것**: 전체 회귀·해시 재측정, 기본 전체 캡처, 명세 5번의 0.08초 전·후 캡처와 틀 모서리 좌표
+  - 0.08초 전·후 캡처는 빼도 된다 (Claude). 테스트가 0.04~0.12초 동안 틀 위치와 카메라 오프셋 0을 직접 본다
+- 판정: 코드는 통과. 전체 회귀·해시가 끝나면 병합할 수 있다
+
 ### 12-ONE.3 다음 (JELLY 개선)
 - CLASSIC 전용 분기 정리 (행성 그림·연출·규칙 — JELLY가 안 쓰는 것)
 - 결정 대기에서 이어지는 것: 효과음 (합성·녹음), 시작 화면 그림 (지금 행성 — JELLY에 맞게?)

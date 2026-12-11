@@ -43,7 +43,7 @@
 ## 대기 중
 
 ### [2026-12-11 #167] 화면 흔들림 없애기 — 젤리만 흔들린다
-- 상태: 대기
+- 상태: 진행중 — 코드 검수 통과 (PR [#168](https://github.com/jeongmo-dot/gravity_orb/pull/168) `cda1594` 초안). 남은 것: 전체 회귀·해시, 기본 전체 캡처. 0.08초 전·후 캡처는 빼도 된다 (테스트가 직접 확인). 검수 내용은 §12-ONE.51 "#167 검수"
 - 근거: [technical_design.md](technical_design.md) **§12-ONE.51**. 사용자 2026-12-11 "공이 흔들려야 하는데 화면이 흔들려서, 불쾌감만 주고 있어." → (나머지 두 흔들림도) "둘 다 없애"
 - 앵커: `scripts/fx/FeedbackDirector.gd` (`_play_color_effect_visual()`·`play_reaction_visuals()`의 `_color_frame_shakes`, `_play_blast_feedback()`의 `_start_reaction_shake()`), `tests/test_color_effect_visuals.gd`
 - 요구 요약 (§12-ONE.51 "#167 요구" 1~6):
