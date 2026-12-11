@@ -38,6 +38,15 @@
 
 ## 미확인
 
+### [2026-12-11] 대상 #167 — 남은 회귀·캡처 검증
+- **먼저 볼 것:** 전체 회귀 실패 0건, JELLY 시각 상태 해시 변경 없음. 최신 검수 `origin/main` `91a8595` 병합. 0.08초 전후 비교는 Claude의 최신 검수에서 생략 가능하다고 명시했다.
+- 상태: 검증 완료 보고 — 브랜치 `codex/jelly-no-screen-shake`, [PR #168](https://github.com/jeongmo-dot/gravity_orb/pull/168).
+- Godot 일반 빌드 `4.8.dev3.official.51105ccbe`, `tests/run_tests.ps1`: 일반 394/394, 장기 4/4, 성능 5/5, 각 종료 0, 래퍼 종료 0. `JELLY_VISUAL_STATE_HASH` `70dde5abef0b71328778a672d919fd1519e0027a00b23206070d7aa9c7fa0bf2`는 #166 검수와 같다. 로그 `artifacts/inbox-167-regression.log`.
+- 기본 전체 캡처: 540×960·540×1170, 크기 검사 및 모션 검사 446장, 래퍼 결과 `SCREEN_CAPTURE_SUITE exit=0 ratios=2 files=446`. 캡처 로그 `artifacts/inbox-167-full-capture.log`. 래퍼 최종 결과 줄 출력 후 호출 세션 자체의 종료 코드는 반환되지 않았다.
+- 두 실행에서 `user://logs/godot.log` 열기 실패 경고가 출력됐다. 테스트·캡처 결과에는 `SCRIPT ERROR`·`Parse Error`가 없다. 빌드·별도 봇 측정은 실행하지 않았다.
+- 수동 확인: `artifacts/screens/<비율>/188_jelly_four_green_callout.png`, `15_jelly_blast_effect.png` 등에서 판 테두리와 폭발 장면을 열어 확인한다. 이전 회신에 기록한 2D 보관용 `Board.gd`의 틀 흔들림은 변경하지 않았다.
+- 사용자 `project.godot` 미커밋 변경은 보존하고 커밋에서 제외했다.
+
 ### [2026-12-11] 대상 #167 — JELLY 화면 흔들림 제거
 - **먼저 볼 것:** 집중 테스트 출력 실패 0건. 표 밖 `scripts/core/Board.gd`의 2D `apply_blast()` → `_update_blast_effect()`가 틀 위치를 흔든다. 현재 JELLY 기본 실행은 3D 보드이며, 이 2D 경로는 수정하지 않았다. 지정된 0.08초 전후 비교와 모서리 좌표는 아직 미측정이다.
 - 상태: 부분완료 — `origin/main` `395a711` 기준 `codex/jelly-no-screen-shake`.
