@@ -38,6 +38,16 @@
 
 ## 미확인
 
+### [2026-12-12] 대상 #169 — 내가 놓는 젤리 시험판
+- **먼저 볼 것:** `codex/jelly-aim-trial`의 [초안 PR #170](https://github.com/jeongmo-dot/gravity_orb/pull/170)에서 시험 플레이할 수 있도록 스위치를 켰다. 자동 검증이 남아 있어 검수 완료 상태는 아니다. 봇 측정 및 성공 기준 1~4는 **주말 — 평일에**.
+- 상태: 부분완료. `origin/main` `b6c3bf2` 기준. 조준 입구·반투명 NEXT·젤리 비·시한 젤리·터치 위치·2.5초 상한·합체 충격파 및 색 효과 차단·NEXT 7개·봇 `ar`/`ag`/`al`과 측정 인자를 구현했다. `GameConfig.gd` 기본 false, 시험 브랜치 `default_config.tres` true다.
+- 자동 검사: Godot 일반 `4.8.dev3.official.51105ccbe`, 스위치 끔 (`--jelly-aim-off`) `test_spawner.gd` 21/21, `test_jelly_visuals.gd` 28/28, `test_input_router.gd` 21/21, `test_jolt_3d.gd` 47/47, `test_screen_layout.gd` 10/10, 각각 종료 0. 새 테스트는 스위치를 직접 켜고 네 방향 및 벽 끝·겹친 자리, 비 개수, 고정 시드 레벨 분포, 조준 표시·잠금, 터치 위치 진입·같은 방향 무시, 즉시 합체의 충격파 차단·시한 보너스 유지 및 잭팟 충격파를 검사한다. 검사 중 시한 보너스가 차단되는 조건을 발견해 수정했다. 시각 해시 `70dde5abef0b71328778a672d919fd1519e0027a00b23206070d7aa9c7fa0bf2` 그대로. `user://logs/godot.log` 열기 실패 경고 출력, 위 로그에 SCRIPT ERROR·Parse Error 없음.
+- 시험 스위치를 켠 채 기존 `test_jolt_3d.gd` 실행 시 39/45, 종료 1: 기존 휴식 NEXT 유지와 기존 턴 상한을 기대하는 여섯 테스트가 바뀐 시험 규칙에서 실패한다. 지연 합체의 충격파 차단은 코드로 분기했으나 시험 모드 전용 통합 테스트는 미작성이다.
+- 실제 창 `tests/capture_screens.ps1 -JellyAimOnly` 종료 0, 540×960·540×1170 각 세 장 (`244_jelly_aim_down`, `245_jelly_aim_left`, `246_jelly_aim_rain_next`) 크기 확인. 캡처는 입력 신호 핸들러를 직접 호출하며 실제 드래그 자동화는 아니다. 두 비율 조준 장면과 540×960 비 장면을 육안으로 보았다.
+- `ar`·`ag`·`al`은 각 1턴 스모크 종료 0, SCRIPT ERROR 없음. 이는 밸런스 측정이 아니다. 봇 측정·전체 회귀·전체 캡처·빌드는 주말 명세에 따라 미실행.
+- 수동 확인: JELLY에서 위·아래·좌·우로 드래그하며 손을 놓기 전 반투명 NEXT가 입구를 따라 움직이고 같은 중력 방향에서 숨는지 본다. 손을 놓아 생성 위치와 충돌 시 대체 위치를 확인한다. 5·10턴 비와 L5 이상 터치 뒤 생성, 잭팟 및 FINAL MOVE를 확인한다.
+- 공유 트리의 사용자 `project.godot` 변경은 보존하고 커밋에서 제외했다.
+
 ### [2026-12-11] 대상 #167 — 남은 회귀·캡처 검증
 - **먼저 볼 것:** 전체 회귀 실패 0건, JELLY 시각 상태 해시 변경 없음. 최신 검수 `origin/main` `91a8595` 병합. 0.08초 전후 비교는 Claude의 최신 검수에서 생략 가능하다고 명시했다.
 - 상태: 검증 완료 보고 — 브랜치 `codex/jelly-no-screen-shake`, [PR #168](https://github.com/jeongmo-dot/gravity_orb/pull/168).

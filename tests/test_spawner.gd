@@ -1,5 +1,55 @@
 extends TestCase
 
+
+func test_aim_rain_count_and_clamped_spawn_position() -> void:
+	var spawner: Spawner = Spawner.new()
+	for turn_index: int in [4, 5, 10, 25, 26, 30, 101, 105]:
+		var expected: Dictionary = {4: 0, 5: 2, 10: 2, 25: 2, 26: 0, 30: 3, 101: 0, 105: 6}
+		assert_eq(spawner.aim_rain_count(turn_index), expected[turn_index], "rain count at turn %d" % turn_index)
+	var line: Dictionary = {"origin": Vector2(0, -100), "axis": Vector2.RIGHT, "extent": 80.0}
+	assert_eq(Spawner.aimed_spawn_position(line, Vector2(120, 20)), Vector2(80, -100), "aim clamps to line")
+	assert_eq(Spawner.aimed_spawn_position(line, Vector2(INF, INF)), Vector2(0, -100), "keyboard centers aim")
+	spawner.free()
+
+
+func test_aim_batch_has_one_player_and_rain_with_timed_first() -> void:
+	var original_mode: GameConfig.GameMode = Config.data.game_mode
+	var original_aim: bool = Config.data.jelly_aim_enabled
+	Config.data.game_mode = GameConfig.GameMode.JELLY
+	Config.data.jelly_aim_enabled = true
+	var spawner: Spawner = Spawner.new()
+	spawner.init_rng(111)
+	var normal: Array[Dictionary] = spawner._draw_batch(4)
+	var rain: Array[Dictionary] = spawner._draw_batch(5)
+	var timed: Array[Dictionary] = spawner._draw_batch(20)
+	assert_eq(normal.size(), 1, "ordinary turn has one player jelly")
+	assert_eq(rain.size(), 3, "fifth turn has player and two rain jellies")
+	assert_true(int(normal[0]["level"]) in [1, 2, 3, 4], "player level is L1 to L4")
+	for index: int in range(1, rain.size()):
+		assert_eq(rain[index]["level"], 1, "rain jellies are L1")
+	assert_true(bool(timed[0].get("timed", false)), "first jelly becomes timed")
+	spawner.free()
+	Config.data.game_mode = original_mode
+	Config.data.jelly_aim_enabled = original_aim
+
+
+func test_aim_seeded_player_level_distribution() -> void:
+	var original_mode: GameConfig.GameMode = Config.data.game_mode
+	var original_aim: bool = Config.data.jelly_aim_enabled
+	Config.data.game_mode = GameConfig.GameMode.JELLY
+	Config.data.jelly_aim_enabled = true
+	var spawner: Spawner = Spawner.new()
+	spawner.init_rng(169)
+	var counts: Array[int] = [0, 0, 0, 0]
+	for index: int in range(4000):
+		var batch: Array[Dictionary] = spawner._draw_batch(1)
+		counts[int(batch[0]["level"]) - 1] += 1
+	for level_index: int in range(4):
+		assert_near(float(counts[level_index]) / 4000.0, Config.data.jelly_aim_level_weights[level_index], 0.03, "seeded level %d distribution" % (level_index + 1))
+	spawner.free()
+	Config.data.jelly_aim_enabled = original_aim
+	Config.data.game_mode = original_mode
+
 const BOARD_SCENE: PackedScene = preload("res://scenes/Board.tscn")
 const SEQUENCE_COUNT: int = 50
 const DISTRIBUTION_COUNT: int = 10000

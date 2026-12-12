@@ -15,6 +15,8 @@ const JELLY_TAP_SPLIT_ONLY_ARGUMENT: String = "--capture-jelly-tap-split"
 const JELLY_TAP_SHEEN_ONLY_ARGUMENT: String = "--capture-jelly-tap-sheen"
 const JELLY_LOOK_ONLY_ARGUMENT: String = "--capture-jelly-look"
 const JELLY_EFFECTS_ONLY_ARGUMENT: String = "--capture-jelly-effects"
+const JELLY_AIM_ONLY_ARGUMENT: String = "--capture-jelly-aim"
+const JELLY_AIM_ONLY_FILES: Array[String] = ["244_jelly_aim_down.png", "245_jelly_aim_left.png", "246_jelly_aim_rain_next.png"]
 const PILE_JITTER_SEED: int = 11620261030
 const SPAWN_RAMP_CAPTURE_SEED: int = 11920261031
 const CAPTURE_FILES: Array[String] = [
@@ -286,6 +288,7 @@ var _jelly_tap_split_only: bool = false
 var _jelly_tap_sheen_only: bool = false
 var _jelly_look_only: bool = false
 var _jelly_effects_only: bool = false
+var _jelly_aim_only: bool = false
 var _requested_window_size: Vector2i = Vector2i.ZERO
 var _expected_capture_size: Vector2i = Vector2i.ZERO
 
@@ -310,7 +313,9 @@ func _run() -> void:
 	Config.data.sfx_enabled = false
 	Config.data.game_mode = GameConfig.GameMode.JELLY
 	Config.data.rng_seed = 5050
-	if _jelly_effects_only:
+	if _jelly_aim_only:
+		await _capture_jelly_aim_scenes()
+	elif _jelly_effects_only:
 		var effects_main: Main = await _create_main(true)
 		await _capture_effect_scenes(effects_main, effects_main.get_node("Board") as Board3D)
 		await _destroy_main(effects_main)
@@ -338,7 +343,9 @@ func _run() -> void:
 	_remove_file(_temp_save_path)
 	var expected_files: Array[String] = CAPTURE_FILES + JELLY_TAP_SHEEN_FILES
 	expected_files.append(JELLY_LOOK_EDGE_FILE)
-	if _jelly_effects_only:
+	if _jelly_aim_only:
+		expected_files = JELLY_AIM_ONLY_FILES
+	elif _jelly_effects_only:
 		expected_files = JELLY_EFFECTS_ONLY_FILES
 	elif _jelly_look_only:
 		expected_files = JELLY_TAP_SHEEN_FILES + JELLY_LOOK_LEGACY_FILES + JELLY_LOOK_SHEEN_CYCLE_FILES
@@ -361,6 +368,33 @@ func _run() -> void:
 			_fail("Missing capture %s" % file_name)
 	print("SCREEN_CAPTURE_SUITE exit=%d files=%d" % [1 if _failed else 0, expected_files.size()])
 	get_tree().quit(1 if _failed else 0)
+
+
+func _capture_jelly_aim_scenes() -> void:
+	var old_aim: bool = Config.data.jelly_aim_enabled
+	Config.data.jelly_aim_enabled = true
+	var main: Main = await _create_main(true)
+	var manager: TurnManager = main.get_node("TurnManager") as TurnManager
+	var board: Board3D = main.get_node("Board") as Board3D
+	var spawner: Spawner = main.get_node("Spawner") as Spawner
+	manager.set_physics_process(false)
+	manager.state = TurnManager.State.WAITING_INPUT
+	board.set_physics_process(false)
+	manager.gravity = Vector2i.RIGHT
+	main._on_aim_drag_changed(Vector2(400, 700), Vector2i.DOWN)
+	await get_tree().process_frame
+	await _capture(JELLY_AIM_ONLY_FILES[0])
+	manager.gravity = Vector2i.DOWN
+	main._on_aim_drag_changed(Vector2(400, 700), Vector2i.LEFT)
+	await get_tree().process_frame
+	await _capture(JELLY_AIM_ONLY_FILES[1])
+	main._on_aim_drag_changed(Vector2.ZERO, Vector2i.ZERO)
+	spawner._preview_batches.clear()
+	spawner.sync_next_batch_size(5)
+	await get_tree().process_frame
+	await _capture(JELLY_AIM_ONLY_FILES[2])
+	await _destroy_main(main)
+	Config.data.jelly_aim_enabled = old_aim
 
 
 func _capture_shell_scenes() -> void:
@@ -3725,6 +3759,8 @@ func _parse_arguments() -> void:
 			_jelly_look_only = true
 		elif argument == JELLY_EFFECTS_ONLY_ARGUMENT:
 			_jelly_effects_only = true
+		elif argument == JELLY_AIM_ONLY_ARGUMENT:
+			_jelly_aim_only = true
 
 
 func _parse_capture_size(value: String, label: String) -> Vector2i:

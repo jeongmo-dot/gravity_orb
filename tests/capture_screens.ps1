@@ -10,7 +10,8 @@ param(
     [switch]$JellyTapSplitOnly,
     [switch]$JellyTapSheenOnly,
     [switch]$JellyLookOnly,
-    [switch]$JellyEffectsOnly
+    [switch]$JellyEffectsOnly,
+    [switch]$JellyAimOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -289,7 +290,11 @@ $zoomFiles += $tapSheenZoomFiles + @($jellyLookEdgeSpec)
 
 # Match the capture scene's mode precedence.
 $modeArgument = $null
-if ($JellyEffectsOnly) {
+if ($JellyAimOnly) {
+    $modeArgument = "--capture-jelly-aim"
+    $fullFrameFiles = @("244_jelly_aim_down.png", "245_jelly_aim_left.png", "246_jelly_aim_rain_next.png")
+    $zoomFiles = @()
+} elseif ($JellyEffectsOnly) {
     $modeArgument = "--capture-jelly-effects"
     $fullFrameFiles = @(
         "13_jelly_merge_effect.png",

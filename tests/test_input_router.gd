@@ -13,6 +13,20 @@ var _restart_requests: int = 0
 var _sfx_mute_toggles: int = 0
 
 
+func test_aim_drag_started_locked_stays_hidden() -> void:
+	var router: Variant = _new_router()
+	var directions: Array[Vector2i] = []
+	router.aim_drag_changed.connect(func(_start: Vector2, direction: Vector2i) -> void: directions.append(direction))
+	router.set_locked(true)
+	router._handle_event(_mouse_button(Vector2(100, 100), MOUSE_BUTTON_LEFT, true))
+	router.set_locked(false)
+	var motion: InputEventMouseMotion = InputEventMouseMotion.new()
+	motion.position = Vector2(300, 100)
+	router._handle_event(motion)
+	assert_eq(directions.back(), Vector2i.ZERO, "drag begun while locked has no preview")
+	router.free()
+
+
 func test_mouse_left_drag_emits_once() -> void:
 	var router: Variant = _new_router()
 	router._handle_event(_mouse_button(Vector2(100.0, 100.0), MOUSE_BUTTON_LEFT, true))

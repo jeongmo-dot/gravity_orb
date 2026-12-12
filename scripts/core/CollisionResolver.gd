@@ -248,7 +248,7 @@ func flush(delta: float = 0.0) -> int:
 		var shock_targets: Array[Dictionary] = []
 		var blast_targets: Array[Dictionary] = []
 		if (
-			reaction_type == ReactionRules.Type.MERGE
+			(reaction_type == ReactionRules.Type.MERGE and not _aim_merge_shock_disabled())
 			or reaction_type == ReactionRules.Type.MAX_CLEAR
 		):
 			shock_targets = _board.apply_shockwave(
@@ -890,14 +890,16 @@ func _complete_active_jelly_merge(entry: Dictionary) -> void:
 		var source: Variant = source_entry.get("orb")
 		if is_instance_valid(source):
 			source.queue_free()
-	var shock_targets: Array[Dictionary] = _board.apply_shockwave(
-		reaction["position"] as Vector2,
-		int(reaction["shock_level"]),
-		result_orb,
-		reaction["type"] == ReactionRules.Type.MAX_CLEAR,
-		int(reaction["result_color"]),
-		Callable(_spawner, "next_shake_direction") if _spawner != null else Callable()
-	)
+	var shock_targets: Array[Dictionary] = []
+	if reaction["type"] != ReactionRules.Type.MERGE or not _aim_merge_shock_disabled():
+		shock_targets = _board.apply_shockwave(
+			reaction["position"] as Vector2,
+			int(reaction["shock_level"]),
+			result_orb,
+			reaction["type"] == ReactionRules.Type.MAX_CLEAR,
+			int(reaction["result_color"]),
+			Callable(_spawner, "next_shake_direction") if _spawner != null else Callable()
+		)
 	var timed_stone_break_count: int = int(
 		reaction.get("timed_stone_break_count", 0)
 	)
@@ -912,6 +914,10 @@ func _complete_active_jelly_merge(entry: Dictionary) -> void:
 	reaction["reaction_physics_frame"] = Engine.get_physics_frames()
 	reaction["reaction_process_frame"] = Engine.get_process_frames()
 	reaction_applied.emit(reaction)
+
+
+func _aim_merge_shock_disabled() -> bool:
+	return Config.data.game_mode == GameConfig.GameMode.JELLY and Config.data.jelly_aim_enabled and not Config.data.jelly_aim_merge_shock
 
 
 func configure_latency_measurement(enabled: bool) -> void:

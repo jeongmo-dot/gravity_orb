@@ -71,6 +71,7 @@ var _current_merge_delay_seconds: float = 0.0
 var _merge_extension_used: bool = false
 var _merge_extension_cap_reached: bool = false
 var _jelly_tap_effect_callout_seen: Dictionary = {}
+var _aim_spawn_position: Vector2 = Vector2(INF, INF)
 
 
 func _ready() -> void:
@@ -122,11 +123,26 @@ func start_game() -> void:
 	game_started.emit()
 
 
+func _active_settle_limit() -> float:
+	if Config.data.game_mode == GameConfig.GameMode.JELLY and Config.data.jelly_aim_enabled:
+		return Config.data.jelly_aim_max_settle_time
+	return Config.data.max_settle_time
+
+
 func on_swipe(dir: Vector2i) -> void:
+	var aim: Vector2 = Vector2(INF, INF)
+	if Config.data.game_mode == GameConfig.GameMode.JELLY and Config.data.jelly_aim_enabled:
+		if _board.has_method("screen_position_to_plane") and is_finite(InputRouter.last_swipe_start.x):
+			aim = _board.screen_position_to_plane(InputRouter.last_swipe_start)
+	on_swipe_at(dir, aim)
+
+
+func on_swipe_at(dir: Vector2i, aim: Vector2) -> void:
 	if state != State.WAITING_INPUT:
 		return
 	if dir == gravity and not Config.data.allow_same_direction_swipe:
 		return
+	_aim_spawn_position = aim
 	_start_turn(dir, true)
 
 
@@ -151,6 +167,8 @@ func _start_turn(
 	var spending_final_move: bool = final_move_pending
 	if spending_final_move or not spawn_next:
 		final_move_pending = false
+		if Config.data.game_mode == GameConfig.GameMode.JELLY and Config.data.jelly_aim_enabled:
+			_spawner.sync_next_batch_size(turn_index + 1)
 		if spending_final_move:
 			final_move_active = true
 		_begin_settle()
@@ -181,14 +199,15 @@ func on_tap(screen_position: Vector2) -> void:
 			selected_distance = distance
 	if selected_orb == null:
 		return
-	try_tap_blast_orb(selected_orb)
+	try_tap_blast_orb(selected_orb, plane_position)
 
 
-func try_tap_blast_orb(orb: Variant) -> bool:
+func try_tap_blast_orb(orb: Variant, tap_position: Vector2 = Vector2(INF, INF)) -> bool:
 	if state != State.WAITING_INPUT or Config.data.game_mode != GameConfig.GameMode.JELLY:
 		return false
 	if not _collision_resolver.is_jelly_tap_blast_candidate(orb):
 		return false
+	_aim_spawn_position = tap_position if is_finite(tap_position.x) and is_finite(tap_position.y) else orb.position
 	var uses_turn: bool = Config.data.jelly_tap_blast_uses_turn
 	if uses_turn:
 		var tap_effect: GameConfig.JellyTapEffect = Config.data.jelly_tap_effect_for_color(
@@ -222,7 +241,7 @@ func _physics_process(delta: float) -> void:
 		_update_jelly_tap_marks(true)
 
 	if state == State.SPAWNING:
-		var spawned: Array = _spawner.try_spawn(_board, gravity, turn_index)
+		var spawned: Array = _spawner.try_spawn(_board, gravity, turn_index, _aim_spawn_position)
 		for orb: Variant in spawned:
 			if not bool(orb.get("is_timed")):
 				continue
@@ -260,10 +279,11 @@ func _physics_process(delta: float) -> void:
 	else:
 		_stable_time = 0.0
 
-	if settle_elapsed >= Config.data.max_settle_time:
+	var settle_limit: float = _active_settle_limit()
+	if settle_elapsed >= settle_limit:
 		if _should_extend_jelly_merges():
 			var extension_limit: float = (
-				Config.data.max_settle_time
+				settle_limit
 				+ maxf(Config.data.jelly_merge_extension_max, 0.0)
 			)
 			if settle_elapsed < extension_limit:
@@ -453,7 +473,7 @@ func _record_merge_extension_metrics() -> void:
 	if not _merge_extension_used or _is_initial_settle or _is_tap_blast_settle:
 		return
 	var extension_seconds: float = clampf(
-		settle_elapsed - Config.data.max_settle_time,
+		settle_elapsed - _active_settle_limit(),
 		0.0,
 		maxf(Config.data.jelly_merge_extension_max, 0.0)
 	)

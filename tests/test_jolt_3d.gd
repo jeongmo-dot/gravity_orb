@@ -2293,6 +2293,125 @@ func test_default_yellow_magnet_and_green_rest_preserve_ramp_preview() -> void:
 	await _cleanup(fixture["root"] as Node)
 
 
+func test_aim_tap_spawns_at_touch_and_same_direction_is_ignored() -> void:
+	var old_mode: GameConfig.GameMode = Config.data.game_mode
+	var old_aim: bool = Config.data.jelly_aim_enabled
+	var old_modes: PackedInt32Array = Config.data.jelly_tap_effect_modes.duplicate()
+	var old_uses_turn: bool = Config.data.jelly_tap_blast_uses_turn
+	Config.data.game_mode = GameConfig.GameMode.JELLY
+	Config.data.jelly_aim_enabled = true
+	Config.data.jelly_tap_effect_modes = PackedInt32Array()
+	Config.data.jelly_tap_blast_uses_turn = true
+	var fixture: Dictionary = await _create_turn_fixture()
+	var board: Board3D = fixture["board"] as Board3D
+	var spawner: Spawner = fixture["spawner"] as Spawner
+	var manager: TurnManager = fixture["manager"] as TurnManager
+	spawner.init_rng(169)
+	spawner.sync_next_batch_size(1)
+	manager.state = TurnManager.State.WAITING_INPUT
+	manager.gravity = Vector2i.DOWN
+	manager.on_swipe_at(Vector2i.DOWN, Vector2(200, 0))
+	assert_eq(manager.turn_index, 0, "same direction does not start a turn")
+	var tap_position: Vector2 = Vector2(200, 0)
+	var radius: float = Config.data.radius_for_level(int(spawner.peek_next()[0]["level"]))
+	var expected: Vector2 = Spawner.aimed_spawn_position(board.spawn_line(Vector2i.DOWN, radius), tap_position)
+	var tapped: Orb3D = board.spawn_orb(2, Config.data.jelly_tap_blast_min_level, Vector2.ZERO)
+	assert_true(manager.try_tap_blast_orb(tapped, tap_position), "tap starts turn")
+	manager._physics_process(0.0)
+	var spawned: Array[Orb3D] = board.get_orbs()
+	var found_at_entrance: bool = false
+	for orb: Orb3D in spawned:
+		if orb.position.distance_to(expected) < 0.01:
+			found_at_entrance = true
+	assert_true(found_at_entrance, "tap projects its position to the entrance")
+	await _cleanup(fixture["root"] as Node)
+	InputRouter.set_locked(false)
+	Config.data.jelly_tap_blast_uses_turn = old_uses_turn
+	Config.data.jelly_tap_effect_modes = old_modes
+	Config.data.jelly_aim_enabled = old_aim
+	Config.data.game_mode = old_mode
+
+
+func test_aim_suppresses_merge_shock_but_not_jackpot_or_timed_bonus() -> void:
+	var old_mode: GameConfig.GameMode = Config.data.game_mode
+	var old_aim: bool = Config.data.jelly_aim_enabled
+	var old_shock: bool = Config.data.jelly_aim_merge_shock
+	var old_duration: float = Config.data.jelly_merge_duration
+	Config.data.game_mode = GameConfig.GameMode.JELLY
+	Config.data.jelly_aim_enabled = true
+	Config.data.jelly_aim_merge_shock = false
+	Config.data.jelly_merge_duration = 0.0
+	for level: int in [3, Config.data.orb_max_level]:
+		var fixture: Dictionary = await _create_turn_fixture()
+		var board: Board3D = fixture["board"] as Board3D
+		var resolver: CollisionResolver = fixture["resolver"] as CollisionResolver
+		resolver.proximity_reaction_scan_enabled = false
+		var first: Orb3D = board.spawn_orb(0, level, Vector2(-30, 0))
+		var second: Orb3D = board.spawn_orb(0, level, Vector2(30, 0))
+		var neighbor: Orb3D = board.spawn_orb(1, 1, Vector2(110, 0))
+		if level == 3:
+			first.set_timed(5, 1)
+		var reactions: Array[Dictionary] = []
+		resolver.reaction_applied.connect(func(reaction: Dictionary) -> void: reactions.append(reaction))
+		resolver.report_contact(first, second)
+		assert_eq(resolver.flush(), 1, "reaction resolves")
+		if reactions.size() == 1:
+			var targets: Array = reactions[0]["shock_targets"] as Array
+			if level == 3:
+				assert_true(targets.is_empty(), "timed merge does not shock neighbors")
+				assert_true(bool(reactions[0]["timed_success"]), "timed merge bonus remains active")
+			else:
+				assert_eq(reactions[0]["type"], ReactionRules.Type.MAX_CLEAR, "L10 pair triggers jackpot")
+				assert_true(not targets.is_empty(), "jackpot still shocks neighbors")
+		assert_true(is_instance_valid(neighbor), "neighbor remains present")
+		await _cleanup(fixture["root"] as Node)
+	Config.data.jelly_merge_duration = old_duration
+	Config.data.jelly_aim_merge_shock = old_shock
+	Config.data.jelly_aim_enabled = old_aim
+	Config.data.game_mode = old_mode
+
+
+func test_aim_spawner_projects_to_four_walls() -> void:
+	var old_mode: GameConfig.GameMode = Config.data.game_mode
+	var old_aim: bool = Config.data.jelly_aim_enabled
+	Config.data.game_mode = GameConfig.GameMode.JELLY
+	Config.data.jelly_aim_enabled = true
+	var board: Board3D = await _create_board()
+	var spawner: Spawner = SPAWNER_SCRIPT.new() as Spawner
+	spawner.init_rng(111)
+	for direction: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		board.clear()
+		await tree.process_frame
+		spawner._preview_batches.clear()
+		spawner.sync_next_batch_size(1)
+		var candidate: Array[Dictionary] = spawner.peek_next()
+		var radius: float = Config.data.radius_for_level(int(candidate[0]["level"]))
+		var line: Dictionary = board.spawn_line(direction, radius)
+		var aim: Vector2 = Vector2(10000, -10000)
+		var expected: Vector2 = Spawner.aimed_spawn_position(line, aim)
+		var spawned: Array = spawner.try_spawn(board, direction, 1, aim)
+		assert_eq(spawned.size(), 1, "ordinary turn has one jelly")
+		assert_true((spawned[0] as Orb3D).position.distance_to(expected) < 0.01, "spawn follows clamped aim for %s" % direction)
+	board.clear()
+	await tree.process_frame
+	spawner._preview_batches.clear()
+	spawner.sync_next_batch_size(1)
+	var candidate: Array[Dictionary] = spawner.peek_next()
+	var radius: float = Config.data.radius_for_level(int(candidate[0]["level"]))
+	var line: Dictionary = board.spawn_line(Vector2i.DOWN, radius)
+	var target: Vector2 = line["origin"] as Vector2
+	board.spawn_orb(0, 1, target)
+	var placed: Array[Dictionary] = []
+	var nearest: Dictionary = board.find_free_spawn_slot(Vector2i.DOWN, radius, placed, target)
+	var spawned: Array = spawner.try_spawn(board, Vector2i.DOWN, 1, target)
+	assert_true(bool(nearest["found"]), "occupied target has an alternate slot")
+	assert_true((spawned[0] as Orb3D).position.distance_to(nearest["position"] as Vector2) < 0.01, "occupied target uses nearest free slot")
+	spawner.free()
+	await _cleanup(board)
+	Config.data.jelly_aim_enabled = old_aim
+	Config.data.game_mode = old_mode
+
+
 func test_spawner_3d_reuses_spawner_rng_sequence() -> void:
 	var first: Spawner = SPAWNER_SCRIPT.new() as Spawner
 	var second: Spawner = SPAWNER_SCRIPT.new() as Spawner
