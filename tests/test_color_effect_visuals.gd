@@ -149,7 +149,25 @@ func test_jelly_keeps_color_feedback_without_ring_geometry() -> void:
 	director.clear_effects()
 	director.play_reaction_visuals(_merge_reaction(OrbTypes.OrbColor.BLUE))
 	var shake: ColorEffectVisual = director.active_color_effects()[0]
-	assert_eq(director.active_color_frame_shake_count(), 1, "JELLY SHAKE keeps board motion")
+	assert_eq(director.active_color_frame_shake_count(), 0, "JELLY SHAKE leaves board still")
+	var board: Board3D = fixture["board"] as Board3D
+	var frame: Node3D = board.get_node("VisualTilt") as Node3D
+	director._process(0.08)
+	assert_eq(frame.position, Vector3.ZERO, "JELLY frame stays still")
+	var camera: Camera3D = (fixture["root"] as Node).get_node("Camera3D") as Camera3D
+	for kind: ReactionRules.Type in [ReactionRules.Type.BLAST, ReactionRules.Type.TAP_BLAST, ReactionRules.Type.MAX_CLEAR]:
+		director.clear_effects()
+		director.play_reaction_visuals({
+			"type": kind, "levels": [10, 10], "colors": [1, 1],
+			"result_color": OrbTypes.OrbColor.BLUE, "position": Vector2.ZERO,
+			"tap_effect": GameConfig.JellyTapEffect.QUAKE,
+		})
+		for step: int in range(3):
+			director._process(0.04)
+			assert_eq(director.active_color_frame_shake_count(), 0, "JELLY reaction has no frame shake")
+			assert_eq(frame.position, Vector3.ZERO, "JELLY reaction keeps frame still")
+			assert_near(camera.h_offset, 0.0, 0.0001, "camera horizontal offset")
+			assert_near(camera.v_offset, 0.0, 0.0001, "camera vertical offset")
 	director.clear_effects()
 	Config.data.game_mode = GameConfig.GameMode.TURN
 	director.play_reaction_visuals(_merge_reaction(OrbTypes.OrbColor.GREEN))

@@ -38,6 +38,24 @@
 
 ## 미확인
 
+### [2026-12-11] 대상 #167 — 남은 회귀·캡처 검증
+- **먼저 볼 것:** 전체 회귀 실패 0건, JELLY 시각 상태 해시 변경 없음. 최신 검수 `origin/main` `91a8595` 병합. 0.08초 전후 비교는 Claude의 최신 검수에서 생략 가능하다고 명시했다.
+- 상태: 검증 완료 보고 — 브랜치 `codex/jelly-no-screen-shake`, [PR #168](https://github.com/jeongmo-dot/gravity_orb/pull/168).
+- Godot 일반 빌드 `4.8.dev3.official.51105ccbe`, `tests/run_tests.ps1`: 일반 394/394, 장기 4/4, 성능 5/5, 각 종료 0, 래퍼 종료 0. `JELLY_VISUAL_STATE_HASH` `70dde5abef0b71328778a672d919fd1519e0027a00b23206070d7aa9c7fa0bf2`는 #166 검수와 같다. 로그 `artifacts/inbox-167-regression.log`.
+- 기본 전체 캡처: 540×960·540×1170, 크기 검사 및 모션 검사 446장, 래퍼 결과 `SCREEN_CAPTURE_SUITE exit=0 ratios=2 files=446`. 캡처 로그 `artifacts/inbox-167-full-capture.log`. 래퍼 최종 결과 줄 출력 후 호출 세션 자체의 종료 코드는 반환되지 않았다.
+- 두 실행에서 `user://logs/godot.log` 열기 실패 경고가 출력됐다. 테스트·캡처 결과에는 `SCRIPT ERROR`·`Parse Error`가 없다. 빌드·별도 봇 측정은 실행하지 않았다.
+- 수동 확인: `artifacts/screens/<비율>/188_jelly_four_green_callout.png`, `15_jelly_blast_effect.png` 등에서 판 테두리와 폭발 장면을 열어 확인한다. 이전 회신에 기록한 2D 보관용 `Board.gd`의 틀 흔들림은 변경하지 않았다.
+- 사용자 `project.godot` 미커밋 변경은 보존하고 커밋에서 제외했다.
+
+### [2026-12-11] 대상 #167 — JELLY 화면 흔들림 제거
+- **먼저 볼 것:** 집중 테스트 출력 실패 0건. 표 밖 `scripts/core/Board.gd`의 2D `apply_blast()` → `_update_blast_effect()`가 틀 위치를 흔든다. 현재 JELLY 기본 실행은 3D 보드이며, 이 2D 경로는 수정하지 않았다. 지정된 0.08초 전후 비교와 모서리 좌표는 아직 미측정이다.
+- 상태: 부분완료 — `origin/main` `395a711` 기준 `codex/jelly-no-screen-shake`.
+- JELLY에서 파랑 합체·잭팟과 지진 터치의 판 흔들림 생성, 폭발의 카메라 흔들림 시작을 막았다. 색 효과 및 젤리 물리, 판 회전, 보관 모드 경로는 유지했다.
+- 검증: Godot 일반 빌드 4.8.dev3에서 `test_color_effect_visuals.gd` 9/9, `test_feedback.gd` 14/14, `test_gravity_switch_feedback.gd` 7/7, `test_shockwave.gd` 13/13 통과 출력. 파랑 합체·잭팟·지진 터치·대폭발에서 판 위치와 카메라 오프셋 0을 검사했다. 프로세스가 테스트 요약 출력 후 종료 코드를 반환하지 않아 종료 코드는 미확인이다. `user://logs/godot.log` 열기 실패 경고 출력.
+- 실제 창 `-JellyEffectsOnly` 두 비율 8장 크기 검사 종료 0 (`13` 합체·`14` 흡수·`15` 폭발·`16` 잭팟). `15`는 입자가 없는 기존 장면으로 빛 구름이 옅게 보여 다소 담백하다. 지정된 파랑 합체·대폭발 0.08초 전후 동일 장면 비교 및 틀 모서리 픽셀 측정은 미실행.
+- 전체 회귀·기본 전체 캡처 및 해시 재측정 미실행. 사용자가 풀 테스트 전 반복을 줄이도록 요청하여 집중 검증을 우선했다. `project.godot`의 사용자 미커밋 변경은 보존했다.
+- 수동 확인: JELLY에서 파랑 젤리를 합체하고 다른 젤리가 흔들려도 판 틀이 고정인지 확인한다. 대폭발·터치·잭팟에서 화면이 움직이지 않고 빛과 소리가 남는지 확인한다. 검수 전 위의 전후 캡처·해시 확인이 남아 있다.
+
 ### [2026-12-04] 대상 #166 — NEXT·THEN 6개 칸
 - **먼저 볼 것:** 집중 UI 테스트 10/10, 시각 해시 `70dde5ab…` (기존 전체 회귀 중 관측). 540×960·540×1170 두 비율 모두 판 대비 미리보기 L1 51.551px, L2 82.482px로 같다. 논리 배율 약 1.031, 가장 넓은 묶음 간격 약 4.7 논리 px. 새 `242`·`243`에서 칸 밖이나 다른 HUD와 겹침을 보지 못했다.
 - 상태: 구현·집중 검증 완료, 전체 회귀 미완료. 브랜치 `codex/preview-six-wells`.

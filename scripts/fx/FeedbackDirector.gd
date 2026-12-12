@@ -169,6 +169,7 @@ func play_reaction_visuals(reaction: Dictionary) -> void:
 		return
 	if (
 		reaction_type == ReactionRules.Type.TAP_BLAST
+		and Config.data.game_mode != GameConfig.GameMode.JELLY
 		and int(reaction.get("tap_effect", GameConfig.JellyTapEffect.PUSH))
 		== GameConfig.JellyTapEffect.QUAKE
 	):
@@ -581,7 +582,7 @@ func _play_color_effect_visual(
 		_color_effect_seed(reaction, color_index, level)
 	)
 	_active_color_effects.append(effect)
-	if color_mode == GameConfig.ShockMode.SHAKE:
+	if color_mode == GameConfig.ShockMode.SHAKE and Config.data.game_mode != GameConfig.GameMode.JELLY:
 		_color_frame_shakes.append({"elapsed": 0.0, "duration": COLOR_SHAKE_DURATION})
 
 
@@ -790,6 +791,8 @@ func _play_blast_feedback(
 
 
 func _start_reaction_shake(level: int, intensity: float) -> void:
+	if Config.data.game_mode == GameConfig.GameMode.JELLY:
+		return
 	var visual_level: float = _legacy_visual_level(level)
 	var level_scale: float = maxf(1.0, 1.0 + 0.25 * (visual_level - 4.0))
 	_shake_elapsed = 0.0
