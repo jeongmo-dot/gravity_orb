@@ -122,7 +122,7 @@ func flush(delta: float = 0.0) -> int:
 		var jelly_absorption: bool = bool(classified.get("jelly_absorption", false))
 		var absorber: int = int(classified.get("absorber", 0))
 		var timed_success: bool = (
-			(reaction_type == ReactionRules.Type.MERGE and not _aim_merge_shock_disabled())
+			reaction_type == ReactionRules.Type.MERGE
 			and (bool(a.get("is_timed")) or bool(b.get("is_timed")))
 		)
 		var timed_source_placed_turn: int = 0
@@ -248,7 +248,7 @@ func flush(delta: float = 0.0) -> int:
 		var shock_targets: Array[Dictionary] = []
 		var blast_targets: Array[Dictionary] = []
 		if (
-			reaction_type == ReactionRules.Type.MERGE
+			(reaction_type == ReactionRules.Type.MERGE and not _aim_merge_shock_disabled())
 			or reaction_type == ReactionRules.Type.MAX_CLEAR
 		):
 			shock_targets = _board.apply_shockwave(
