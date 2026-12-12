@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_game_config")
 game_mode = 0
+jelly_aim_enabled = true
 board_size = 960.0
 wall_thickness = 256.0
 level_radii = PackedFloat32Array(25, 40, 52, 68, 80, 92, 102, 115, 128, 140)

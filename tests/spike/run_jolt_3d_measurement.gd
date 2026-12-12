@@ -401,7 +401,12 @@ func _run_seed(
 			else:
 				await _use_high_level_orbs_without_turn(manager, board)
 		var direction: Vector2i = _next_pattern_direction(turn_offset, manager.gravity)
-		if tap_turn_orb == null and _skill_strategy in ["l_space", "l_merge"]:
+		var aimed_position: Vector2 = Vector2(INF, INF)
+		if tap_turn_orb == null and _skill_strategy in ["ar", "ag"]:
+			var aim_decision: Dictionary = _choose_aim_direction(board, manager, _skill_strategy)
+			direction = aim_decision["direction"] as Vector2i
+			aimed_position = aim_decision["position"] as Vector2
+		elif tap_turn_orb == null and _skill_strategy in ["l_space", "l_merge", "al"]:
 			var preview_decision: Dictionary = await _choose_preview_direction(
 				board,
 				manager,
@@ -409,6 +414,7 @@ func _run_seed(
 				_skill_strategy
 			)
 			direction = preview_decision["direction"] as Vector2i
+			aimed_position = preview_decision.get("position", Vector2(INF, INF)) as Vector2
 			preview_decision_turns += 1
 			preview_fatal_avoidance_turns += int(
 				preview_decision["fatal_avoidance"]
@@ -439,7 +445,7 @@ func _run_seed(
 				abort_reason = "tap_blast_turn_rejected"
 				break
 		else:
-			manager.on_swipe(direction)
+			manager.on_swipe_at(direction, aimed_position)
 		var frame_metrics: Dictionary = await _wait_for_turn_end(manager, board, physics_ms)
 		seed_departures += int(frame_metrics.get("departures", 0))
 		var entrance_waiting_count: int = board.entrance_waiting_orbs().size()
@@ -1660,6 +1666,60 @@ func _state_hash(board: Board3D) -> String:
 	return "|".join(states).sha256_text()
 
 
+func _choose_aim_direction(board: Board3D, manager: TurnManager, strategy: String) -> Dictionary:
+	var directions: Array[Vector2i] = _directions_except(manager.gravity)
+	if strategy == "ag":
+		var safe: Array[Vector2i] = []
+		for direction: Vector2i in directions:
+			if not manager.blocked_directions.has(direction):
+				safe.append(direction)
+		if not safe.is_empty():
+			directions = safe
+	var next_batch: Array[Dictionary] = (manager.get_node("%Spawner") as Spawner).peek_next()
+	if next_batch.is_empty():
+		return {"direction": directions[0], "position": Vector2.ZERO}
+	var candidate: Dictionary = next_batch[0]
+	var radius: float = Config.data.radius_for_level(int(candidate["level"]))
+	var choices: Array[Dictionary] = []
+	var best: float = -INF
+	for direction: Vector2i in directions:
+		var line: Dictionary = board.spawn_line(direction, radius)
+		var origin: Vector2 = line["origin"] as Vector2
+		var axis: Vector2 = line["axis"] as Vector2
+		var extent: float = float(line["extent"])
+		if strategy == "ar":
+			choices.append({"direction": direction, "position": origin + axis * _skill_rng.randf_range(-extent, extent)})
+			continue
+		for index: int in range(9):
+			var position: Vector2 = origin + axis * lerpf(-extent, extent, float(index) / 8.0)
+			var first_distance: float = INF
+			var first_orb: Orb3D = null
+			var travel: Vector2 = Vector2(direction)
+			for orb: Orb3D in board.get_orbs():
+				if orb.is_waiting_at_entrance or orb.is_ghost:
+					continue
+				var delta: Vector2 = orb.position - position
+				var along: float = delta.dot(travel)
+				var perpendicular: float = absf(delta.dot(axis))
+				var contact_radius: float = radius + orb.get_current_radius()
+				if along < 0.0 or perpendicular > contact_radius:
+					continue
+				var collision_distance: float = maxf(0.0, along - sqrt(maxf(contact_radius * contact_radius - perpendicular * perpendicular, 0.0)))
+				if collision_distance < first_distance:
+					first_distance = collision_distance
+					first_orb = orb
+			var value: float = 1.0 if first_orb == null else 0.0
+			if first_orb != null and first_orb.color == int(candidate["color"]) and ReactionRules.can_react(first_orb.color, first_orb.level, int(candidate["color"]), int(candidate["level"]), Config.data, first_orb.is_timed or bool(candidate.get("timed", false))):
+				var outcome: Dictionary = ReactionRules.classify(first_orb.color, first_orb.level, int(candidate["color"]), int(candidate["level"]), Config.data, first_orb.jelly_mass, -1.0, first_orb.is_timed or bool(candidate.get("timed", false)))
+				value = 10.0 + float(outcome.get("result_level", maxi(first_orb.level, int(candidate["level"]))))
+			if value > best:
+				best = value
+				choices.clear()
+			if is_equal_approx(value, best):
+				choices.append({"direction": direction, "position": position})
+	return choices[_skill_rng.randi_range(0, choices.size() - 1)]
+
+
 func _choose_skill_direction(board: Board3D, manager: TurnManager) -> Vector2i:
 	var candidates: Array[Vector2i] = _directions_except(manager.gravity)
 	if _skill_strategy == "r":
@@ -1693,6 +1753,17 @@ func _choose_preview_direction(
 ) -> Dictionary:
 	var decision_started_usec: int = Time.get_ticks_usec()
 	var candidate_directions: Array[Vector2i] = _directions_except(manager.gravity)
+	var candidate_positions: Array[Vector2] = []
+	if strategy == "al":
+		var aimed_directions: Array[Vector2i] = []
+		var next_batch: Array[Dictionary] = (manager.get_node("%Spawner") as Spawner).peek_next()
+		var radius: float = Config.data.radius_for_level(int(next_batch[0]["level"]))
+		for direction: Vector2i in candidate_directions:
+			var line: Dictionary = board.spawn_line(direction, radius)
+			for fraction: float in [0.1, 0.3, 0.5, 0.7, 0.9]:
+				aimed_directions.append(direction)
+				candidate_positions.append((line["origin"] as Vector2) + (line["axis"] as Vector2) * lerpf(-float(line["extent"]), float(line["extent"]), fraction))
+		candidate_directions = aimed_directions
 	var previews: Array[Dictionary] = await _create_preview_fixtures(
 		board,
 		manager,
@@ -1702,12 +1773,13 @@ func _choose_preview_direction(
 	for index: int in range(previews.size()):
 		var preview: Dictionary = previews[index]
 		var preview_manager: TurnManager = preview["manager"] as TurnManager
-		preview_manager.on_swipe(candidate_directions[index])
+		preview_manager.on_swipe_at(candidate_directions[index], candidate_positions[index] if strategy == "al" else Vector2(INF, INF))
 	await _wait_for_preview_turns(previews)
 
 	var evaluations: Array[Dictionary] = []
 	var best_value: float = -INF
 	var best_directions: Array[Vector2i] = []
+	var best_indices: Array[int] = []
 	var has_fatal: bool = false
 	var has_survivor: bool = false
 	var minimum_unblocked: int = candidate_directions.size()
@@ -1731,7 +1803,7 @@ func _choose_preview_direction(
 		var value: float = -1000000.0 if game_over else space_value
 		if not game_over and preview_manager.final_move_pending:
 			value = -500000.0
-		if not game_over and strategy == "l_merge":
+		if not game_over and strategy in ["l_merge", "al"]:
 			value += float(score_gain)
 		evaluations.append({
 			"direction": candidate_directions[index],
@@ -1752,8 +1824,10 @@ func _choose_preview_direction(
 		if tie_broken_value > best_value:
 			best_value = tie_broken_value
 			best_directions = [candidate_directions[index]]
+			best_indices = [index]
 		elif is_equal_approx(tie_broken_value, best_value):
 			best_directions.append(candidate_directions[index])
+			best_indices.append(index)
 
 	for preview: Dictionary in previews:
 		var viewport: SubViewport = preview["viewport"] as SubViewport
@@ -1761,8 +1835,10 @@ func _choose_preview_direction(
 	await get_tree().process_frame
 	await get_tree().physics_frame
 	InputRouter.set_locked(false)
+	var chosen_index: int = best_indices[_skill_rng.randi_range(0, best_indices.size() - 1)]
 	return {
-		"direction": _random_direction(best_directions),
+		"direction": candidate_directions[chosen_index],
+		"position": candidate_positions[chosen_index] if strategy == "al" else Vector2(INF, INF),
 		"fatal_avoidance": has_fatal and has_survivor,
 		"unblocked_direction_spread": maximum_unblocked - minimum_unblocked,
 		"score_gain_spread": maximum_score_gain - minimum_score_gain,
@@ -1888,6 +1964,7 @@ func _copy_preview_state(
 	target_spawner._rng.state = source_spawner._rng.state
 	target_spawner._effect_rng.state = source_spawner._effect_rng.state
 	target_spawner._bot_rng.state = source_spawner._bot_rng.state
+	target_spawner._timed_rng.state = source_spawner._timed_rng.state
 	target_spawner._preview_batches.assign(
 		source_spawner._preview_batches.duplicate(true)
 	)
@@ -2247,6 +2324,10 @@ func _apply_arguments() -> void:
 			_report_path = argument.trim_prefix("--jolt-output=")
 		elif argument.begins_with("--jelly-level-profile="):
 			_apply_jelly_level_profile(argument.trim_prefix("--jelly-level-profile=").to_upper())
+		elif argument.begins_with("--jelly-aim="):
+			Config.data.jelly_aim_enabled = argument.trim_prefix("--jelly-aim=").to_lower() == "on"
+		elif argument.begins_with("--jelly-aim-rain-interval="):
+			Config.data.jelly_aim_rain_interval_turns = argument.trim_prefix("--jelly-aim-rain-interval=").to_int()
 		elif argument == "--jelly-tap-blast-bot":
 			_tap_blast_bot_mode = "all"
 		elif argument.begins_with("--jelly-tap-blast-bot="):
@@ -2533,7 +2614,7 @@ func _apply_arguments() -> void:
 			_skip_determinism = true
 		elif argument.begins_with("--skill-strategy="):
 			_skill_strategy = argument.trim_prefix("--skill-strategy=").to_lower()
-			if _skill_strategy not in ["r", "s", "g", "l_space", "l_merge"]:
+			if _skill_strategy not in ["r", "s", "g", "l_space", "l_merge", "ar", "ag", "al"]:
 				_had_runner_error = true
 				push_error("Unknown skill strategy: %s" % _skill_strategy)
 		elif argument.begins_with("--game-mode="):

@@ -71,6 +71,8 @@ func _run_all_tests() -> void:
 	var config_node: Node = root.get_node("Config")
 	var config_data: GameConfig = config_node.get("data") as GameConfig
 	config_data.fx_hitstop_enabled = false
+	if OS.get_cmdline_user_args().has("--jelly-aim-off"):
+		config_data.jelly_aim_enabled = false
 	var measurement_suite: String = _apply_measurement_arguments()
 	var requested_test_file: String = _requested_test_file()
 	var requested_test_suite: String = _requested_test_suite()

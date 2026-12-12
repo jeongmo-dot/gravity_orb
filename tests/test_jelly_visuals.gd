@@ -16,6 +16,9 @@ func test_aim_preview_follows_allowed_direction_and_hides() -> void:
 	manager.gravity = Vector2i.DOWN
 	main._on_aim_drag_changed(Vector2(400, 500), Vector2i.LEFT)
 	assert_true(main._aim_preview != null and main._aim_preview.visible, "allowed direction displays preview")
+	InputRouter.set_locked(true)
+	assert_true(not main._aim_preview.visible, "locking input hides a visible preview")
+	InputRouter.set_locked(false)
 	main._on_aim_drag_changed(Vector2(400, 500), Vector2i.DOWN)
 	assert_true(not main._aim_preview.visible, "same gravity hides preview")
 	main._on_aim_drag_changed(Vector2(400, 500), Vector2i.ZERO)

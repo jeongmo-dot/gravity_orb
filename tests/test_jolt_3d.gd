@@ -2293,6 +2293,47 @@ func test_default_yellow_magnet_and_green_rest_preserve_ramp_preview() -> void:
 	await _cleanup(fixture["root"] as Node)
 
 
+func test_aim_spawner_projects_to_four_walls() -> void:
+	var old_mode: GameConfig.GameMode = Config.data.game_mode
+	var old_aim: bool = Config.data.jelly_aim_enabled
+	Config.data.game_mode = GameConfig.GameMode.JELLY
+	Config.data.jelly_aim_enabled = true
+	var board: Board3D = await _create_board()
+	var spawner: Spawner = SPAWNER_SCRIPT.new() as Spawner
+	spawner.init_rng(111)
+	for direction: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+		board.clear()
+		await tree.process_frame
+		spawner._preview_batches.clear()
+		spawner.sync_next_batch_size(1)
+		var candidate: Array[Dictionary] = spawner.peek_next()
+		var radius: float = Config.data.radius_for_level(int(candidate[0]["level"]))
+		var line: Dictionary = board.spawn_line(direction, radius)
+		var aim: Vector2 = Vector2(10000, -10000)
+		var expected: Vector2 = Spawner.aimed_spawn_position(line, aim)
+		var spawned: Array = spawner.try_spawn(board, direction, 1, aim)
+		assert_eq(spawned.size(), 1, "ordinary turn has one jelly")
+		assert_true((spawned[0] as Orb3D).position.distance_to(expected) < 0.01, "spawn follows clamped aim for %s" % direction)
+	board.clear()
+	await tree.process_frame
+	spawner._preview_batches.clear()
+	spawner.sync_next_batch_size(1)
+	var candidate: Array[Dictionary] = spawner.peek_next()
+	var radius: float = Config.data.radius_for_level(int(candidate[0]["level"]))
+	var line: Dictionary = board.spawn_line(Vector2i.DOWN, radius)
+	var target: Vector2 = line["origin"] as Vector2
+	board.spawn_orb(0, 1, target)
+	var placed: Array[Dictionary] = []
+	var nearest: Dictionary = board.find_free_spawn_slot(Vector2i.DOWN, radius, placed, target)
+	var spawned: Array = spawner.try_spawn(board, Vector2i.DOWN, 1, target)
+	assert_true(bool(nearest["found"]), "occupied target has an alternate slot")
+	assert_true((spawned[0] as Orb3D).position.distance_to(nearest["position"] as Vector2) < 0.01, "occupied target uses nearest free slot")
+	spawner.free()
+	await _cleanup(board)
+	Config.data.jelly_aim_enabled = old_aim
+	Config.data.game_mode = old_mode
+
+
 func test_spawner_3d_reuses_spawner_rng_sequence() -> void:
 	var first: Spawner = SPAWNER_SCRIPT.new() as Spawner
 	var second: Spawner = SPAWNER_SCRIPT.new() as Spawner

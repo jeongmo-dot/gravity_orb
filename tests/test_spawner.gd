@@ -32,6 +32,24 @@ func test_aim_batch_has_one_player_and_rain_with_timed_first() -> void:
 	Config.data.game_mode = original_mode
 	Config.data.jelly_aim_enabled = original_aim
 
+
+func test_aim_seeded_player_level_distribution() -> void:
+	var original_mode: GameConfig.GameMode = Config.data.game_mode
+	var original_aim: bool = Config.data.jelly_aim_enabled
+	Config.data.game_mode = GameConfig.GameMode.JELLY
+	Config.data.jelly_aim_enabled = true
+	var spawner: Spawner = Spawner.new()
+	spawner.init_rng(169)
+	var counts: Array[int] = [0, 0, 0, 0]
+	for index: int in range(4000):
+		var batch: Array[Dictionary] = spawner._draw_batch(1)
+		counts[int(batch[0]["level"]) - 1] += 1
+	for level_index: int in range(4):
+		assert_near(float(counts[level_index]) / 4000.0, Config.data.jelly_aim_level_weights[level_index], 0.03, "seeded level %d distribution" % (level_index + 1))
+	spawner.free()
+	Config.data.jelly_aim_enabled = original_aim
+	Config.data.game_mode = original_mode
+
 const BOARD_SCENE: PackedScene = preload("res://scenes/Board.tscn")
 const SEQUENCE_COUNT: int = 50
 const DISTRIBUTION_COUNT: int = 10000

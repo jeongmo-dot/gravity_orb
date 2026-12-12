@@ -130,14 +130,19 @@ func _active_settle_limit() -> float:
 
 
 func on_swipe(dir: Vector2i) -> void:
+	var aim: Vector2 = Vector2(INF, INF)
+	if Config.data.game_mode == GameConfig.GameMode.JELLY and Config.data.jelly_aim_enabled:
+		if _board.has_method("screen_position_to_plane") and is_finite(InputRouter.last_swipe_start.x):
+			aim = _board.screen_position_to_plane(InputRouter.last_swipe_start)
+	on_swipe_at(dir, aim)
+
+
+func on_swipe_at(dir: Vector2i, aim: Vector2) -> void:
 	if state != State.WAITING_INPUT:
 		return
 	if dir == gravity and not Config.data.allow_same_direction_swipe:
 		return
-	_aim_spawn_position = Vector2(INF, INF)
-	if Config.data.game_mode == GameConfig.GameMode.JELLY and Config.data.jelly_aim_enabled:
-		if _board.has_method("screen_position_to_plane") and is_finite(InputRouter.last_swipe_start.x):
-			_aim_spawn_position = _board.screen_position_to_plane(InputRouter.last_swipe_start)
+	_aim_spawn_position = aim
 	_start_turn(dir, true)
 
 

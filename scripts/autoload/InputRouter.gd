@@ -23,6 +23,8 @@ var last_swipe_start: Vector2 = Vector2(INF, INF)
 
 func set_locked(locked: bool) -> void:
 	_locked = locked
+	if locked:
+		aim_drag_changed.emit(_start_position, Vector2i.ZERO)
 
 
 func is_locked() -> bool:
