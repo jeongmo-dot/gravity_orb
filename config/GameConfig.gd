@@ -119,6 +119,15 @@ enum GameMode {
 @export var chain_reaction_delay: float = 0.2
 @export var jelly_merge_duration: float = 0.3
 @export var jelly_merge_extension_max: float = 1.5
+@export var jelly_aim_enabled: bool = false
+@export var jelly_aim_level_weights: PackedFloat32Array = PackedFloat32Array([0.45, 0.30, 0.17, 0.08])
+@export var jelly_aim_rain_first_turn: int = 5
+@export var jelly_aim_rain_interval_turns: int = 5
+@export var jelly_aim_rain_count_start: int = 2
+@export var jelly_aim_rain_count_step_turns: int = 25
+@export var jelly_aim_rain_count_max: int = 6
+@export var jelly_aim_merge_shock: bool = false
+@export var jelly_aim_max_settle_time: float = 2.5
 @export var jelly_merge_level_gap: int = 2
 @export var jelly_merge_wide_gap_min_level: int = 0
 @export var jelly_timed_merge_level_gap: int = -1

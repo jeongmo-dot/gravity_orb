@@ -624,14 +624,14 @@ func _on_preview_changed(batches: Array) -> void:
 func _render_preview_batches(batches: Array) -> void:
 	var next_batch: Array = batches[0] if not batches.is_empty() else []
 	_render_preview(_next_preview, next_batch)
-	_next_count_label.visible = next_batch.size() > MAX_PREVIEW_COUNT
+	_next_count_label.visible = next_batch.size() > _max_preview_count()
 	_next_count_label.text = "x%d" % next_batch.size()
 	var has_then: bool = batches.size() > 1
 	_then_label.visible = has_then
 	_then_preview.visible = has_then
 	var then_batch: Array = batches[1] if has_then else []
 	_render_preview(_then_preview, then_batch)
-	_then_count_label.visible = has_then and then_batch.size() > MAX_PREVIEW_COUNT
+	_then_count_label.visible = has_then and then_batch.size() > _max_preview_count()
 	_then_count_label.text = "x%d" % then_batch.size()
 
 
@@ -685,7 +685,7 @@ func _flash_preview_slot(batch_index: int, color_index: int, level: int) -> void
 
 
 func _render_preview(preview_root: Node2D, batch: Array) -> void:
-	var preview_count: int = mini(batch.size(), MAX_PREVIEW_COUNT)
+	var preview_count: int = mini(batch.size(), _max_preview_count())
 	while preview_root.get_child_count() > preview_count:
 		var visual_to_pool: OrbVisual = preview_root.get_child(
 			preview_root.get_child_count() - 1
@@ -750,6 +750,12 @@ func _render_preview(preview_root: Node2D, batch: Array) -> void:
 		)
 		visual.scale = Vector2.ONE * preview_scale
 		visual.position = Vector2(centers[index], 0.0)
+
+
+func _max_preview_count() -> int:
+	if Config.data.game_mode == GameConfig.GameMode.JELLY and Config.data.jelly_aim_enabled:
+		return 1 + Config.data.jelly_aim_rain_count_max
+	return MAX_PREVIEW_COUNT
 
 
 static func preview_scale_for_width(projected_board_width: float, board_size: float) -> float:

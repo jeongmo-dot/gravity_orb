@@ -464,7 +464,8 @@ func _play_merge_feedback(reaction: Dictionary) -> void:
 		)
 	else:
 		_create_birth_feedback(origin, color_value, result_level, result_radius_m)
-	_play_color_effect_visual(reaction)
+	if not (Config.data.game_mode == GameConfig.GameMode.JELLY and Config.data.jelly_aim_enabled and not Config.data.jelly_aim_merge_shock):
+		_play_color_effect_visual(reaction)
 
 
 func _create_birth_feedback(

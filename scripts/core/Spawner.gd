@@ -72,13 +72,14 @@ func spawn_initial(board: Variant, gravity: Vector2i) -> void:
 	_publish_preview()
 
 
-func try_spawn(board: Variant, gravity: Vector2i, turn_index: int = 1) -> Array:
+func try_spawn(board: Variant, gravity: Vector2i, turn_index: int = 1, aim_position: Vector2 = Vector2(INF, INF)) -> Array:
 	_sync_preview_count(turn_index)
 	var next_batch: Array = _preview_batches[0]
 
 	var spawned: Array = []
 	var placed: Array[Dictionary] = []
-	for candidate: Dictionary in next_batch:
+	for candidate_index: int in range(next_batch.size()):
+		var candidate: Dictionary = next_batch[candidate_index] as Dictionary
 		var timed: bool = bool(candidate.get("timed", false))
 		var level: int = (
 			Config.data.jelly_timed_level if timed else int(candidate["level"])
@@ -96,6 +97,8 @@ func try_spawn(board: Variant, gravity: Vector2i, turn_index: int = 1) -> Array:
 			line["origin"] as Vector2
 			+ (line["axis"] as Vector2) * offset
 		)
+		if _aim_enabled() and candidate_index == 0:
+			preferred_position = aimed_spawn_position(line, aim_position)
 		var slot: Dictionary = board.find_free_spawn_slot(
 			gravity,
 			radius,
@@ -144,6 +147,22 @@ func peek_preview() -> Array:
 
 func sync_next_batch_size(next_turn_index: int = 1) -> void:
 	_sync_preview_count(next_turn_index)
+	if _aim_enabled():
+		for turn_offset: int in range(_preview_batches.size()):
+			var batch: Array = _preview_batches[turn_offset]
+			var turn_index: int = next_turn_index + turn_offset
+			var desired: int = 1 + aim_rain_count(turn_index)
+			while batch.size() > desired:
+				batch.pop_back()
+			while batch.size() < desired:
+				var rain: Dictionary = _draw_candidate_for_turn(turn_index)
+				rain["level"] = 1
+				batch.append(rain)
+			var was_timed: bool = bool((batch[0] as Dictionary).get("timed", false))
+			if was_timed != _is_timed_turn(turn_index):
+				_apply_timed_marker(batch, turn_index)
+		_publish_preview()
+		return
 	for turn_offset: int in range(_preview_batches.size()):
 		var batch: Array = _preview_batches[turn_offset]
 		var turn_index: int = next_turn_index + turn_offset
@@ -192,6 +211,16 @@ func _draw_candidate_for_turn(
 
 func _draw_batch(turn_index: int = 1) -> Array[Dictionary]:
 	var batch: Array[Dictionary] = []
+	if _aim_enabled():
+		var player: Dictionary = _draw_candidate_for_turn(turn_index, true)
+		player["level"] = _rng.rand_weighted(Config.data.jelly_aim_level_weights) + 1
+		batch.append(player)
+		for _index: int in range(aim_rain_count(turn_index)):
+			var rain: Dictionary = _draw_candidate_for_turn(turn_index)
+			rain["level"] = 1
+			batch.append(rain)
+		_apply_timed_marker(batch, turn_index)
+		return batch
 	var remaining_budget: int = _batch_size_for_index(turn_index)
 	while remaining_budget > 0:
 		var candidate: Dictionary = _draw_candidate_for_turn(
@@ -203,6 +232,28 @@ func _draw_batch(turn_index: int = 1) -> Array[Dictionary]:
 		remaining_budget -= Config.data.spawn_cost_for_level(int(candidate["level"]))
 	_apply_timed_marker(batch, turn_index)
 	return batch
+
+
+func _aim_enabled() -> bool:
+	return Config.data.game_mode == GameConfig.GameMode.JELLY and Config.data.jelly_aim_enabled
+
+
+func aim_rain_count(turn_index: int) -> int:
+	var first: int = Config.data.jelly_aim_rain_first_turn
+	var interval: int = Config.data.jelly_aim_rain_interval_turns
+	if interval <= 0 or turn_index < first or (turn_index - first) % interval != 0:
+		return 0
+	var steps: int = maxi(turn_index - 1, 0) / maxi(Config.data.jelly_aim_rain_count_step_turns, 1)
+	return mini(Config.data.jelly_aim_rain_count_start + steps, Config.data.jelly_aim_rain_count_max)
+
+
+static func aimed_spawn_position(line: Dictionary, aim_position: Vector2) -> Vector2:
+	var origin: Vector2 = line["origin"] as Vector2
+	var axis: Vector2 = line["axis"] as Vector2
+	var extent: float = float(line["extent"])
+	if not is_finite(aim_position.x) or not is_finite(aim_position.y):
+		return origin
+	return origin + axis * clampf((aim_position - origin).dot(axis), -extent, extent)
 
 
 func _apply_timed_marker(batch: Array, turn_index: int) -> void:

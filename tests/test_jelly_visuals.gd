@@ -4,6 +4,26 @@ const BOARD_SCENE: PackedScene = preload("res://scenes/Board3D.tscn")
 const MAIN_SCENE: PackedScene = preload("res://scenes/Main3D.tscn")
 
 
+func test_aim_preview_follows_allowed_direction_and_hides() -> void:
+	var original_aim: bool = Config.data.jelly_aim_enabled
+	Config.data.jelly_aim_enabled = true
+	var main: Main = MAIN_SCENE.instantiate() as Main
+	main.launch_immediately(GameConfig.GameMode.JELLY)
+	tree.root.add_child(main)
+	await tree.process_frame
+	var manager: TurnManager = main.get_node("TurnManager") as TurnManager
+	manager.state = TurnManager.State.WAITING_INPUT
+	manager.gravity = Vector2i.DOWN
+	main._on_aim_drag_changed(Vector2(400, 500), Vector2i.LEFT)
+	assert_true(main._aim_preview != null and main._aim_preview.visible, "allowed direction displays preview")
+	main._on_aim_drag_changed(Vector2(400, 500), Vector2i.DOWN)
+	assert_true(not main._aim_preview.visible, "same gravity hides preview")
+	main._on_aim_drag_changed(Vector2(400, 500), Vector2i.ZERO)
+	assert_true(not main._aim_preview.visible, "released drag hides preview")
+	await _cleanup(main)
+	Config.data.jelly_aim_enabled = original_aim
+
+
 func test_jelly_project_uses_bilinear_3d_supersampling() -> void:
 	assert_eq(
 		ProjectSettings.get_setting("rendering/scaling_3d/mode"),

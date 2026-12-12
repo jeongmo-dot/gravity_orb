@@ -1,6 +1,7 @@
 extends Node
 
 signal swipe(direction: Vector2i)
+signal aim_drag_changed(start: Vector2, direction: Vector2i)
 signal swipe_rejected(direction: Vector2i)
 signal tap_released(position: Vector2)
 signal restart_requested
@@ -17,6 +18,7 @@ var _active_source: PointerSource = PointerSource.NONE
 var _start_position: Vector2 = Vector2.ZERO
 var _started_locked: bool = false
 var _accept_release_after_unlock: bool = false
+var last_swipe_start: Vector2 = Vector2(INF, INF)
 
 
 func set_locked(locked: bool) -> void:
@@ -42,6 +44,17 @@ func _handle_event(event: InputEvent) -> void:
 		_handle_mouse_button(event as InputEventMouseButton)
 	elif event is InputEventScreenTouch:
 		_handle_screen_touch(event as InputEventScreenTouch)
+	elif event is InputEventMouseMotion and _active_source == PointerSource.MOUSE:
+		_update_pointer_drag((event as InputEventMouseMotion).position)
+	elif event is InputEventScreenDrag and _active_source == PointerSource.TOUCH and (event as InputEventScreenDrag).index == 0:
+		_update_pointer_drag((event as InputEventScreenDrag).position)
+
+
+func _update_pointer_drag(position: Vector2) -> void:
+	var direction: Vector2i = Vector2i.ZERO
+	if not _locked and not _started_locked:
+		direction = SwipeDetector.classify(position - _start_position, Config.data.swipe_min_distance, Config.data.swipe_dominance_ratio)
+	aim_drag_changed.emit(_start_position, direction)
 
 
 func _handle_keyboard(event: InputEvent) -> bool:
@@ -77,6 +90,7 @@ func _handle_keyboard(event: InputEvent) -> bool:
 	if _locked:
 		swipe_rejected.emit(direction)
 		return true
+	last_swipe_start = Vector2(INF, INF)
 	swipe.emit(direction)
 	return true
 
@@ -122,8 +136,10 @@ func _begin_pointer_gesture(source: PointerSource, position: Vector2) -> void:
 func _end_pointer_gesture(source: PointerSource, position: Vector2) -> void:
 	if _active_source != source:
 		return
+	aim_drag_changed.emit(_start_position, Vector2i.ZERO)
 
 	var delta: Vector2 = position - _start_position
+	var gesture_start: Vector2 = _start_position
 	var started_locked: bool = _started_locked
 	_active_source = PointerSource.NONE
 	_start_position = Vector2.ZERO
@@ -141,4 +157,5 @@ func _end_pointer_gesture(source: PointerSource, position: Vector2) -> void:
 	if _locked or (started_locked and not _accept_release_after_unlock):
 		swipe_rejected.emit(direction)
 		return
+	last_swipe_start = gesture_start
 	swipe.emit(direction)

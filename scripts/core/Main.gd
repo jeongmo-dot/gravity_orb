@@ -28,6 +28,7 @@ var _game_manager: Variant
 var _launch_game_on_ready: bool = false
 var _game_started: bool = false
 var _embedded_launch_mode: int = NO_MODE
+var _aim_preview: OrbVisual
 
 
 func _enter_tree() -> void:
@@ -155,6 +156,7 @@ func _start_gameplay() -> void:
 	_game_manager = _turn_manager
 	_turn_manager.set_physics_process(true)
 	InputRouter.swipe.connect(_game_manager.on_swipe)
+	InputRouter.aim_drag_changed.connect(_on_aim_drag_changed)
 	InputRouter.tap_released.connect(_game_manager.on_tap)
 	_game_manager.reaction_ready.connect(_score_manager.on_reaction)
 	_feedback_director.bind(_game_manager, _board)
@@ -164,6 +166,41 @@ func _start_gameplay() -> void:
 	_spawner.spawn_initial(_board, Vector2i.DOWN)
 	_game_manager.start_game()
 	_game_started = true
+
+
+func _on_aim_drag_changed(start: Vector2, direction: Vector2i) -> void:
+	if _aim_preview != null:
+		_aim_preview.visible = false
+	if not Config.data.jelly_aim_enabled or _camera_3d == null or direction == Vector2i.ZERO:
+		return
+	if _turn_manager.state != TurnManager.State.WAITING_INPUT or direction == _turn_manager.gravity:
+		return
+	var batch: Array[Dictionary] = _spawner.peek_next()
+	if batch.is_empty():
+		return
+	var plane: Vector2 = _board.screen_position_to_plane(start)
+	if not is_finite(plane.x) or not is_finite(plane.y):
+		return
+	var candidate: Dictionary = batch[0]
+	var level: int = int(candidate["level"])
+	var radius: float = Config.data.radius_for_level(level)
+	var line: Dictionary = _board.spawn_line(direction, radius)
+	var preferred: Vector2 = Spawner.aimed_spawn_position(line, plane)
+	var placed: Array[Dictionary] = []
+	var slot: Dictionary = _board.find_free_spawn_slot(direction, radius, placed, preferred)
+	var position: Vector2 = slot["position"] as Vector2 if bool(slot["found"]) else preferred
+	var hud: Hud = _ui.get_node("Hud") as Hud
+	if _aim_preview == null:
+		_aim_preview = OrbVisual.new()
+		_aim_preview.name = "AimPreview"
+		_aim_preview.visible = false
+		hud.add_child(_aim_preview)
+	_aim_preview.setup_jelly_preview(int(candidate["color"]), radius, level, Config.data.orb_symbols_enabled)
+	_aim_preview.set_timed_turns(int(candidate.get("timed_turns", 0)))
+	_aim_preview.scale = Vector2.ONE * Hud.preview_scale_for_width(hud._projected_board_rect().size.x, Config.data.board_size)
+	_aim_preview.position = hud.get_global_transform_with_canvas().affine_inverse() * _camera_3d.unproject_position(Orb3D.plane_position_to_world(position))
+	_aim_preview.modulate.a = 0.5
+	_aim_preview.visible = true
 
 
 func restart() -> void:
